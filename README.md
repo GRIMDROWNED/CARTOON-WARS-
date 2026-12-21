@@ -1,19 +1,24 @@
-# Doodle Bastion
+# Neon Rampart
 
-An original, offline HTML5 lane-battle game. It is in the side-view "defend your castle" genre but has its own name, characters, art and levels: everything is drawn in code, with no copied assets.
+An original, offline HTML5 lane-battle game set in a neon night city. It has its own name, characters, art and levels: everything is drawn in code and all sounds are synthesized, with no copied assets.
 
 ## Play
 
 1. Download this repository (green **Code** button, then **Download ZIP**) and unzip it.
-2. Open `doodle-bastion/index.html` in any modern browser. No install or internet connection needed.
+2. Open `neon-rampart/index.html` in any modern browser. No install or internet connection needed.
 
 Progress saves automatically in your browser.
 
 ## How to play
 
-- **Aim the ballista:** press and hold on the battlefield, drag to aim, release to fire. Hold longer for more power. (Keyboard: arrow keys aim, hold and release Space.)
-- **Send units:** spend gold on the Scribble Squad buttons (keys 1 to 4): Scribbler, Ruler Lancer, Eraser Slinger, Clip Golem. More unlock as you clear stages.
-- **Cast spells:** spend ink on Ink Rain, Chill and Mend (keys Q, W, E) once unlocked in the workshop.
-- **Win:** topple the Smudge Keep on the right. Every 5th stage the Grand Smear boss shows up.
-- **Workshop:** spend ink drops between stages on ballista damage, multishot, piercing, reload, wall HP, income, ink and unit training.
+- **Fire the pulse cannon:** press and hold on the battlefield, drag to aim, release to fire. Hold longer for more power. (Keyboard: arrow keys aim, hold and release Space.)
+- **Send runners:** spend credits on the buttons at the bottom (keys 1 to 4):
+  - **Twin Fang** dashes in bursts and stabs with two plasma daggers.
+  - **Spin Glaive** hover-skates and twirls a double-ended beam staff at mid range.
+  - **Disc Slinger** jogs up and hurls spinning ring-blades from long range.
+  - **Drill Titan** stomps forward behind a buckler and rams with a giant drill lance.
+- **Enemies (the Glitch Swarm):** neon monsters that fight with claws, jaws and acid: six-legged Skitterlings, knuckle-walking Maulers, floating Spore Eyes that spit acid, charging tusked Behemoths, and The Overmaw boss every 5th stage.
+- **Abilities:** spend energy on Orbital Strike, Stasis Field and Nano Repair (keys Q, W, E) once unlocked in the workshop.
+- **Win:** destroy the Glitch Hive on the right.
+- **Workshop:** spend cores between stages on cannon damage, split shots, piercing, reload, Rampart HP, income, energy and unit software.
 - P or Esc pauses, F toggles 2x speed, M mutes.

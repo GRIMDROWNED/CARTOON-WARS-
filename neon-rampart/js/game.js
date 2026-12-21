@@ -1,4 +1,4 @@
-// Core battle simulation for Doodle Bastion.
+// Core battle simulation for Neon Rampart.
 
 const SAVE_KEY = 'doodleBastionSave.v1';
 
@@ -80,12 +80,12 @@ const Game = {
       }
     } else if (sp.id === 'freeze') {
       this.freezeT = 3 + lvl;
-      for (let j = 0; j < 30; j++) this.puff(500 + Math.random() * 400, 200 + Math.random() * 220, '#9fd8ff');
+      for (let j = 0; j < 30; j++) this.puff(500 + Math.random() * 400, 200 + Math.random() * 220, '#8fe8ff');
     } else if (sp.id === 'mend') {
       const heal = this.maxHp * (0.15 + lvl * 0.05);
       this.hp = Math.min(this.maxHp, this.hp + heal);
-      this.text(BALLISTA.x, BALLISTA.y - 40, '+' + Math.round(heal), '#2f9e44');
-      for (let j = 0; j < 20; j++) this.puff(20 + Math.random() * 100, 250 + Math.random() * 170, '#9be39b');
+      this.text(BALLISTA.x, BALLISTA.y - 40, '+' + Math.round(heal), '#7dff6a');
+      for (let j = 0; j < 20; j++) this.puff(20 + Math.random() * 100, 250 + Math.random() * 170, '#7dff6a');
     }
     return true;
   },
@@ -123,7 +123,7 @@ const Game = {
   puff(x, y, color, n = 1) {
     for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120, life: 0.6, color });
   },
-  text(x, y, s, color = '#2a2433') { this.texts.push({ x, y, s, color, life: 0.9 }); },
+  text(x, y, s, color = '#ffffff') { this.texts.push({ x, y, s, color, life: 0.9 }); },
 
   // ---------- enemy director ----------
   spawnEnemy(key) {
@@ -149,7 +149,7 @@ const Game = {
     if (this.keepHp < this.keepMax * 0.5) this.spawnT *= 0.75;
     if (s % 5 === 0 && !this.bossSpawned && this.keepHp < this.keepMax * 0.7) {
       this.bossSpawned = true; this.spawnEnemy('boss');
-      this.text(KEEP_X - 40, 160, 'The Grand Smear appears!', '#a0336e');
+      this.text(KEEP_X - 40, 160, 'The Overmaw rises!', '#ff1f6b');
     }
   },
 
@@ -162,8 +162,8 @@ const Game = {
   },
   damage(target, amount, isEnemyList) {
     target.hp -= amount; target.flash = 0.08;
-    this.text(target.x + (Math.random() - 0.5) * 10, target.y - 50 * (target.type.size || target.type.big || 1), Math.round(amount),
-      isEnemyList ? '#d0263b' : '#555');
+    this.text(target.x + (Math.random() - 0.5) * 10, target.y - 62 * (target.type.size || target.type.big || 1), Math.round(amount),
+      isEnemyList ? '#ffd23d' : '#ff8fa0');
     Sfx.hit();
   },
 
@@ -188,7 +188,7 @@ const Game = {
             const tx = target === 'castle' ? (side > 0 ? KEEP_X + 20 : BASTION_X - 20) : target.x;
             const ty2 = target === 'castle' ? GROUND - 80 : GROUND - 25;
             const dx = tx - u.x, T = Math.max(0.35, Math.abs(dx) / 260);
-            this.shots.push({ kind: side > 0 ? 'eraser' : 'spit', x: u.x, y: u.y - 30, vx: dx / T,
+            this.shots.push({ kind: side > 0 ? 'arrow' : 'gloom', x: u.x, y: u.y - 30, vx: dx / T,
               vy: (ty2 - (u.y - 30)) / T - 0.5 * 500 * T, dmg: u.dmg, pierce: 1, hit: new Set(), from: side, g: 500 });
           } else if (target === 'castle') {
             this.hitCastle(side, u.dmg);
@@ -197,15 +197,15 @@ const Game = {
           }
         }
       } else {
-        u.x += side * ty.speed * dt * slow;
+        u.x += side * ty.speed * dt * slow * moveFactor(ty.move, u.phase);
         u.phase += dt * 9 * slow;
       }
     }
   },
 
   hitCastle(side, dmg) {
-    if (side > 0) { this.keepHp -= dmg; this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#d0263b'); }
-    else { this.hp -= dmg; this.text(60, GROUND - 150, Math.round(dmg), '#555'); }
+    if (side > 0) { this.keepHp -= dmg; this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#ffd23d'); }
+    else { this.hp -= dmg; this.text(60, GROUND - 150, Math.round(dmg), '#ff8fa0'); }
     Sfx.hit();
   },
 
@@ -219,23 +219,23 @@ const Game = {
       for (const f of foes) {
         if (s.hit.has(f) || f.hp <= 0) continue;
         const sz = f.type.size || f.type.big || 1;
-        if (Math.abs(f.x - s.x) < 13 * sz && s.y > f.y - 46 * sz && s.y < f.y + 2) {
+        if (Math.abs(f.x - s.x) < 15 * sz && s.y > f.y - 56 * sz && s.y < f.y + 2) {
           s.hit.add(f); this.damage(f, s.dmg, s.from > 0);
-          this.puff(s.x, s.y, s.from > 0 ? '#7b3fa0' : '#3b5fd0', 3);
+          this.puff(s.x, s.y, s.from > 0 ? '#ff3b5c' : '#38f6ff', 3);
           if (--s.pierce <= 0) { s.dead = true; break; }
         }
       }
       if (s.dead) continue;
       // castles
       if (s.from > 0 && s.x > KEEP_X + 6 && s.x < KEEP_X + 110 && s.y > GROUND - 230) {
-        this.hitCastle(1, s.kind === 'bolt' ? s.dmg * 0.35 : s.dmg); s.dead = true; this.puff(s.x, s.y, '#3d2c5c', 4); continue;
+        this.hitCastle(1, s.kind === 'bolt' ? s.dmg * 0.35 : s.dmg); s.dead = true; this.puff(s.x, s.y, '#ff3b5c', 4); continue;
       }
       if (s.from < 0 && s.x < BASTION_X && s.y > GROUND - 200) {
         this.hitCastle(-1, s.dmg); s.dead = true; continue;
       }
       if (s.y >= GROUND + 4) {
         if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
-        this.puff(s.x, GROUND, '#a58a5a', 2);
+        this.puff(s.x, GROUND, '#38f6ff', 2);
       }
       if (s.x < -50 || s.x > W + 50) s.dead = true;
     }
@@ -265,7 +265,7 @@ const Game = {
     this.enemies = this.enemies.filter(e => {
       if (e.hp > 0) return true;
       this.gold += e.type.reward; this.kills++;
-      this.text(e.x, e.y - 60, '+' + e.type.reward + 'g', '#b07800'); Sfx.coin();
+      this.text(e.x, e.y - 60, '+' + e.type.reward + 'c', '#ffd23d'); Sfx.coin();
       for (let i = 0; i < 8; i++) this.puff(e.x, e.y - 20, e.type.color);
       return false;
     });
@@ -297,7 +297,7 @@ const Game = {
       if (this.stage === d.stage) d.stage++;
       d.best = Math.max(d.best, this.stage);
       Sfx.boom(); setTimeout(() => Sfx.win(), 300);
-      for (let i = 0; i < 40; i++) this.puff(KEEP_X + Math.random() * 110, GROUND - Math.random() * 230, '#3d2c5c');
+      for (let i = 0; i < 40; i++) this.puff(KEEP_X + Math.random() * 110, GROUND - Math.random() * 230, Math.random() < 0.5 ? '#ff3b5c' : '#ff4fd8');
     } else {
       drops = 1 + Math.floor(this.kills / 8);
       Sfx.lose();
@@ -312,14 +312,14 @@ const Game = {
     Draw.background(g, this.t);
     if (this.state !== 'battle') { this.renderMenuScene(g); return; }
     Draw.keep(g, this.keepHp, this.keepMax, this.t);
-    Draw.bastion(g, this.hp, this.maxHp, this.aim, this.power, this.reload / this.reloadTime);
+    Draw.bastion(g, this.hp, this.maxHp, this.aim, this.power, this.reload / this.reloadTime, this.t);
 
     // trajectory preview while charging
     if (this.charging && this.reload >= this.reloadTime) {
       const speed = 260 + this.power * 560;
       let x = BALLISTA.x + Math.cos(this.aim) * 30, y = BALLISTA.y + Math.sin(this.aim) * 30;
       let vx = Math.cos(this.aim) * speed, vy = Math.sin(this.aim) * speed;
-      g.fillStyle = 'rgba(42,36,51,0.45)';
+      g.fillStyle = 'rgba(56,246,255,0.6)';
       for (let i = 0; i < 22 && y < GROUND; i++) {
         for (let k = 0; k < 4; k++) { vy += 420 * 0.02; x += vx * 0.02; y += vy * 0.02; }
         g.beginPath(); g.arc(x, y, 2.4, 0, Math.PI * 2); g.fill();
@@ -328,30 +328,19 @@ const Game = {
 
     const all = [...this.units, ...this.enemies].sort((a, b) => a.x - b.x);
     for (const f of all) {
-      if (f.side > 0) Draw.stick(g, f.x, f.y, f.type, f.phase, f.swing, f.flash);
+      if (f.side > 0) Draw.hero(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, CHAR_SCALE, this.t);
       else {
-        Draw.blot(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
-        if (this.freezeT > 0) { g.fillStyle = 'rgba(150,210,255,0.35)'; g.beginPath(); g.arc(f.x, f.y - 20 * (f.type.size || 1), 18 * (f.type.size || 1), 0, Math.PI * 2); g.fill(); }
+        Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
+        if (this.freezeT > 0) { g.fillStyle = 'rgba(120,230,255,0.25)'; g.beginPath(); g.arc(f.x, f.y - 20 * (f.type.size || 1), 18 * (f.type.size || 1), 0, Math.PI * 2); g.fill(); }
       }
       const sz = f.type.size || f.type.big || 1;
-      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 56 * sz, 26 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#3b5fd0' : '#d0263b');
+      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 70 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#38f6ff' : '#ff3b5c');
     }
 
     for (const s of this.shots) {
-      g.save(); g.translate(s.x, s.y);
-      if (s.kind === 'bolt') {
-        g.rotate(Math.atan2(s.vy, s.vx));
-        g.strokeStyle = '#2a2433'; g.lineWidth = 3; g.beginPath(); g.moveTo(-16, 0); g.lineTo(8, 0); g.stroke();
-        g.fillStyle = '#2a2433'; g.beginPath(); g.moveTo(8, -4); g.lineTo(15, 0); g.lineTo(8, 4); g.fill();
-        g.strokeStyle = '#d0263b'; g.lineWidth = 2; g.beginPath(); g.moveTo(-16, -4); g.lineTo(-11, 0); g.lineTo(-16, 4); g.stroke();
-      } else if (s.kind === 'eraser') {
-        g.rotate(s.x * 0.05); g.fillStyle = '#f08ca0'; g.strokeStyle = '#2a2433'; g.lineWidth = 1.5;
-        g.fillRect(-4, -3, 8, 6); g.strokeRect(-4, -3, 8, 6);
-      } else {
-        g.fillStyle = '#8fd16a'; g.strokeStyle = '#2a2433'; g.lineWidth = 1.5;
-        g.beginPath(); g.arc(0, 0, 4, 0, Math.PI * 2); g.fill(); g.stroke();
-      }
-      g.restore();
+      if (s.kind === 'bolt') Draw.bolt(g, s);
+      else if (s.kind === 'arrow') Draw.arrow(g, s, this.t);
+      else Draw.gloomfire(g, s, this.t);
     }
 
     for (const p of this.parts) { g.globalAlpha = Math.max(0, p.life / 0.6); g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4); }
@@ -360,30 +349,30 @@ const Game = {
     for (const tx of this.texts) { g.globalAlpha = Math.min(1, tx.life * 2); g.fillStyle = tx.color; g.fillText(tx.s, tx.x, tx.y); }
     g.globalAlpha = 1;
 
-    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#3b5fd0', `Bastion ${Math.ceil(this.hp)} / ${this.maxHp}`);
-    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#a0336e', `Smudge Keep ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
+    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#38f6ff', `Rampart ${Math.ceil(this.hp)} / ${this.maxHp}`);
+    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#ff3b5c', `Glitch Hive ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
 
     if (this.result) {
-      g.fillStyle = 'rgba(29,27,38,' + Math.min(0.55, this.resultT) + ')'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#fff7e0'; g.textAlign = 'center';
+      g.fillStyle = 'rgba(5,2,12,' + Math.min(0.55, this.resultT) + ')'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#e6feff'; g.textAlign = 'center';
       g.font = 'bold 54px Trebuchet MS';
-      g.fillText(this.result.won ? 'Keep toppled!' : 'Bastion fell...', W / 2, 220);
+      g.fillText(this.result.won ? 'Glitch Hive destroyed!' : 'The Rampart fell...', W / 2, 220);
       g.font = 'bold 24px Trebuchet MS';
-      g.fillText(`+${this.result.drops} ink drops`, W / 2, 265);
+      g.fillText(`+${this.result.drops} cores`, W / 2, 265);
       if (this.resultT > 1.2) { g.font = '18px Trebuchet MS'; g.fillText('Click to visit the workshop', W / 2, 310); }
     }
   },
 
   renderMenuScene(g) {
     Draw.keep(g, 1, 1, this.t);
-    Draw.bastion(g, 1, 1, -0.3 + Math.sin(this.t) * 0.15, 0, 1);
+    Draw.bastion(g, 1, 1, -0.3 + Math.sin(this.t) * 0.15, 0, 1, this.t);
     for (let i = 0; i < 4; i++) {
       const x = 170 + ((this.t * 40 + i * 70) % 300);
-      Draw.stick(g, x, GROUND, UNIT_TYPES[i], this.t * 9 + i, 0, 0);
+      Draw.hero(g, x, GROUND, UNIT_TYPES[i], this.t * 9 + i, 0, 0, CHAR_SCALE, this.t);
     }
     for (let i = 0; i < 3; i++) {
       const x = 800 - ((this.t * 35 + i * 90) % 280);
-      Draw.blot(g, x, GROUND, Object.values(ENEMY_TYPES)[i], this.t * 9 + i, 0, 0, this.t);
+      Draw.foe(g, x, GROUND, Object.values(ENEMY_TYPES)[i], this.t * 9 + i, 0, 0, this.t);
     }
   },
 };
