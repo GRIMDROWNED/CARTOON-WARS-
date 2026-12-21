@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Doodle Bastion</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="960" height="540"></canvas>
+
+  <!-- In-battle HUD -->
+  <div id="hud" class="hidden">
+    <div id="topbar">
+      <span id="waveLabel">Stage 1</span>
+      <span class="res gold">Gold <b id="goldTxt">0</b></span>
+      <span class="res mana">Ink <b id="manaTxt">0</b></span>
+      <button id="speedBtn" title="Game speed (F)">1x</button>
+      <button id="pauseBtn" title="Pause (P)">II</button>
+    </div>
+    <div id="bottombar">
+      <div id="unitBtns"></div>
+      <div id="spellBtns"></div>
+    </div>
+  </div>
+
+  <!-- Menus -->
+  <div id="menu" class="panel">
+    <h1>Doodle Bastion</h1>
+    <p class="tag">Hold the line. Aim the ballista. Send the scribbles.</p>
+    <button id="playBtn" class="big">Play</button>
+    <button id="resetBtn" class="small">Reset save</button>
+    <div class="help">
+      <p><b>Aim:</b> press and hold on the battlefield, release to fire the ballista. Hold longer for more power.</p>
+      <p><b>Units:</b> spend gold on the buttons at the bottom (keys 1 to 4).</p>
+      <p><b>Spells:</b> spend ink (keys Q, W, E).</p>
+      <p>Knock down the Smudge Keep on the right before they break your Bastion.</p>
+    </div>
+  </div>
+
+  <div id="shop" class="panel hidden">
+    <h2 id="shopTitle">Workshop</h2>
+    <div class="shopHead">
+      <span>Ink drops: <b id="dropsTxt">0</b></span>
+      <button id="nextBtn" class="big">Next stage</button>
+      <button id="menuBtn" class="small">Main menu</button>
+    </div>
+    <div id="shopList"></div>
+  </div>
+
+  <div id="pausePanel" class="panel hidden">
+    <h2>Paused</h2>
+    <button id="resumeBtn" class="big">Resume</button>
+    <button id="quitBtn" class="small">Retreat to workshop</button>
+  </div>
+</div>
+
+<script src="js/audio.js"></script>
+<script src="js/data.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
