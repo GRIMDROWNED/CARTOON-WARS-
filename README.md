@@ -13,10 +13,10 @@ Progress saves automatically in your browser.
 
 - **Fire the pulse cannon:** press and hold on the battlefield, drag to aim, release to fire. Hold longer for more power. (Keyboard: arrow keys aim, hold and release Space.)
 - **Send runners:** spend credits on the buttons at the bottom (keys 1 to 4):
-  - **Volt Blade** dashes in bursts and slashes with an energy katana.
-  - **Arc Lasher** hover-skates and lashes an electric whip from mid range.
-  - **Rail Gunner** jogs up, kneels and fires a rail rifle from long range.
-  - **Pulse Titan** stomps forward with a shield and a ground-pounding hammer.
+  - **Twin Fang** dashes in bursts and stabs with two plasma daggers.
+  - **Spin Glaive** hover-skates and twirls a double-ended beam staff at mid range.
+  - **Disc Slinger** jogs up and hurls spinning ring-blades from long range.
+  - **Drill Titan** stomps forward behind a buckler and rams with a giant drill lance.
 - **Enemies (the Glitch Swarm):** neon monsters that fight with claws, jaws and acid: six-legged Skitterlings, knuckle-walking Maulers, floating Spore Eyes that spit acid, charging tusked Behemoths, and The Overmaw boss every 5th stage.
 - **Abilities:** spend energy on Orbital Strike, Stasis Field and Nano Repair (keys Q, W, E) once unlocked in the workshop.
 - **Win:** destroy the Glitch Hive on the right.

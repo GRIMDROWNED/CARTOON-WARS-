@@ -164,16 +164,16 @@ Draw.keep = (g, hp, maxHp, t) => {
 function pose(move, p, a) {
   const strike = Math.sin(a * Math.PI);
   const s = Math.sin(p), c = Math.cos(p);
-  let lean = 0, lift = 0, crouch = 0, stride = 9, kneel = false, legs = true;
+  let lean = 0, lift = 0, crouch = 0, stride = 9, legs = true;
   if (move === 'dash') { const burst = Math.max(0, Math.sin(p * 0.5)); lean = 0.15 + burst * 0.45; stride = 4 + burst * 10; crouch = burst * 3; }
   else if (move === 'glide') { lean = 0.12; stride = 2; lift = 5 + Math.sin(p * 0.5) * 2; }
-  else if (move === 'jog') { lean = 0.08; stride = 8; lift = Math.abs(c) * 2; if (a > 0) { kneel = true; stride = 0; } }
+  else if (move === 'jog') { lean = 0.08; stride = 8; lift = Math.abs(c) * 2; if (a > 0) { stride = 0; lean = -0.1 + Math.sin(a * Math.PI) * 0.4; } }
   else if (move === 'stomp') { lean = 0.05; stride = 7; crouch = Math.max(0, -Math.sin(p * 0.6)) * 3; }
   else if (move === 'scuttle') { lean = 0.7; stride = 7; crouch = 8; lift = Math.abs(Math.sin(p * 2)) * 3; }
   else if (move === 'march') { lean = 0.2; stride = 7; }
   else if (move === 'float') { legs = false; lift = 10 + Math.sin(p * 0.4) * 4; lean = 0.1; }
   lean += strike * 0.15;
-  const hipY = -20 + crouch - lift + (kneel ? 6 : 0);
+  const hipY = -20 + crouch - lift;
   const hip = [0, hipY];
   const neck = [Math.sin(lean) * 18, hipY - Math.cos(lean) * 18];
   const head = [neck[0] + Math.sin(lean) * 8, neck[1] - Math.cos(lean) * 8];
@@ -181,8 +181,6 @@ function pose(move, p, a) {
   let fL, fR, kL, kR;
   if (!legs) {
     fL = [hip[0] - 4, hip[1] + 14]; fR = [hip[0] + 3, hip[1] + 15]; kL = [hip[0] - 3, hip[1] + 7]; kR = [hip[0] + 3, hip[1] + 8];
-  } else if (kneel) {
-    fL = [-10, 0]; kL = [-4, -6]; fR = [8, 0]; kR = [9, -10];
   } else {
     fL = [sw * stride, 0 - lift - (move === 'stomp' ? Math.max(0, sw) * 4 : 0)];
     fR = [-sw * stride, 0 - lift - (move === 'stomp' ? Math.max(0, -sw) * 4 : 0)];
@@ -192,7 +190,7 @@ function pose(move, p, a) {
   const sh = [lerp(hip[0], neck[0], 0.85), lerp(hip[1], neck[1], 0.85)];
   // back arm swings opposite the stride; front arm is driven by the weapon
   const back = [sh[0] - 6 - s * 3, sh[1] + 12];
-  return { hip, neck, head, fL, fR, kL, kR, sh, back, strike, lean, legs };
+  return { hip, neck, head, fL, fR, kL, kR, sh, back, strike, lean, legs, atk: a };
 }
 
 function drawStick(g, k, col, headStyle) {
@@ -222,42 +220,55 @@ function weaponArm(g, k, ty, col, t) {
     g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.cos(ang) * len, hy + Math.sin(ang) * len); neon(g, bc, w);
   };
   switch (ty.weapon) {
-    case 'katana': { // overhead arc slash with a light trail
-      const ang = lerp(-2.2, 0.9, st);
-      const [hx, hy] = arm(lerp(-1.6, 0.4, st));
-      blade(hx, hy, ang, 24, '#e6feff', 2.2);
-      if (st > 0.2) { g.beginPath(); g.arc(hx, hy, 24, ang - 1.2, ang); g.strokeStyle = hexA(col, 0.35 * st); g.lineWidth = 6; g.stroke(); }
-      break;
-    }
-    case 'whip': { // crackling energy chain lashing forward
-      const [hx, hy] = arm(lerp(-0.9, 0.1, st));
-      const reach = lerp(14, 46, st);
-      g.beginPath(); g.moveTo(hx, hy);
-      for (let i = 1; i <= 8; i++) {
-        const f = i / 8;
-        g.lineTo(hx + reach * f, hy + Math.sin(f * 6 + t * 18) * (st > 0.1 ? 3 : 6) * (1 - st * 0.5) + f * (st > 0.1 ? 4 : 12));
+    case 'daggers': { // twin plasma daggers: quick alternating stabs, one in each hand
+      const s1 = st, s2 = Math.max(0, Math.sin(Math.min(1, k.atk * 1.4) * Math.PI));
+      for (const [ss, off] of [[s2, -3], [s1, 0]]) {
+        const ang = lerp(0.6, -0.1, ss);
+        const len = lerp(9, 15, ss);
+        const hx = sx + off + Math.cos(ang) * len, hy = sy + Math.sin(ang) * len;
+        g.beginPath(); seg(g, [[sx, sy], [sx + off + Math.cos(ang) * len * 0.5, sy + Math.sin(ang) * len * 0.5 + 2], [hx, hy]]); neon(g, col, 2.4);
+        g.beginPath(); g.moveTo(hx - 1, hy + 1); g.lineTo(hx + 4, hy - 1); neon(g, '#e6feff', 2.2); // grip
+        g.beginPath(); g.moveTo(hx + 3, hy - 1); g.lineTo(hx + 12, hy - 3); neon(g, '#ff9be8', 1.8);    // blade
       }
-      neon(g, '#c6ff5a', 1.6);
       break;
     }
-    case 'rifle': { // long rail rifle held level, muzzle flash on shot
-      const [hx, hy] = arm(0.15, 11);
-      g.fillStyle = '#0b0d18'; g.save(); g.translate(hx, hy); g.rotate(-0.05);
-      g.fillRect(-10, -3, 34, 5); g.beginPath(); g.rect(-10, -3, 34, 5); neon(g, col, 1.4);
-      if (st > 0.6) { g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(27, -0.5, 4 + st * 3, 0, Math.PI * 2); g.fill(); }
-      g.restore();
+    case 'glaive': { // double-ended beam staff, twirled in front like a propeller
+      const [hx, hy] = arm(lerp(-0.3, 0.1, st), 13);
+      const spin = st > 0 ? st * Math.PI * 2 + 0.3 : Math.sin(t * 2) * 0.3 + 1.2;
+      const dx = Math.cos(spin) * 18, dy = Math.sin(spin) * 18;
+      g.beginPath(); g.moveTo(hx - dx, hy - dy); g.lineTo(hx + dx, hy + dy); neon(g, '#e6feff', 1.6);
+      for (const sg of [1, -1]) { // glowing blade tips
+        g.beginPath(); g.moveTo(hx + dx * sg * 0.75, hy + dy * sg * 0.75); g.lineTo(hx + dx * sg * 1.25, hy + dy * sg * 1.25); neon(g, col, 3);
+      }
+      if (st > 0.1) { g.beginPath(); g.arc(hx, hy, 22, 0, Math.PI * 2); g.strokeStyle = hexA(col, 0.25 * st); g.lineWidth = 5; g.stroke(); }
       break;
     }
-    case 'hammer': { // energy shield on the back arm and a big pulse hammer
-      g.beginPath(); g.rect(k.back[0] - 3, k.back[1] - 16, 7, 22); g.fillStyle = hexA(col, 0.25); g.fill(); neon(g, col, 1.6);
-      const ang = lerp(-2.3, 0.5, st);
-      const [hx, hy] = arm(lerp(-1.4, 0.3, st));
-      blade(hx, hy, ang, 18, '#d9c8ff', 2);
-      const ex = hx + Math.cos(ang) * 18, ey = hy + Math.sin(ang) * 18;
-      g.save(); g.translate(ex, ey); g.rotate(ang);
-      g.fillStyle = '#1a1030'; g.fillRect(-4, -8, 9, 16); g.beginPath(); g.rect(-4, -8, 9, 16); neon(g, col, 2);
+    case 'disc': { // throws glowing ring-blades; arm winds back across the body, then whips forward
+      const ang = lerp(2.6, -0.2, st);
+      const [hx, hy] = arm(k.atk > 0 ? ang : 0.9, 12);
+      if (k.atk === 0 || st < 0.6) { // disc in hand until release
+        g.save(); g.translate(hx, hy); g.scale(1, 0.55);
+        g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); neon(g, col, 2); g.restore();
+      }
+      // spare discs on the back
+      g.save(); g.translate(k.neck[0] - 5, k.neck[1] + 6); g.scale(0.5, 1);
+      g.beginPath(); g.arc(0, 0, 5, 0, Math.PI * 2); neon(g, col, 1.4); g.restore();
+      break;
+    }
+    case 'drill': { // huge drill lance strapped to one arm, a round buckler on the other
+      g.beginPath(); g.arc(k.back[0], k.back[1] - 4, 8, 0, Math.PI * 2); g.fillStyle = hexA(col, 0.2); g.fill(); neon(g, col, 1.6);
+      const thrust = st * 10;
+      const [hx, hy] = arm(0.15, 10 + thrust);
+      g.save(); g.translate(hx, hy); g.rotate(0.05);
+      g.fillStyle = '#1a1030'; g.fillRect(-6, -6, 10, 12); g.beginPath(); g.rect(-6, -6, 10, 12); neon(g, col, 1.6);
+      g.beginPath(); g.moveTo(4, -7); g.lineTo(30, 0); g.lineTo(4, 7); g.closePath(); g.fillStyle = '#120a22'; g.fill(); neon(g, '#d9c8ff', 1.8);
+      // spinning thread lines (spin faster while attacking)
+      const sp = t * (st > 0 ? 40 : 10);
+      g.beginPath();
+      for (let i = 0; i < 4; i++) { const f = ((i / 4 + sp * 0.05) % 1); const x = 4 + f * 24, h = 7 * (1 - f); g.moveTo(x, -h); g.lineTo(x + 3, h); }
+      g.strokeStyle = col; g.lineWidth = 1.2; g.stroke();
+      if (st > 0.5) { g.fillStyle = '#fff6b0'; for (let i = 0; i < 3; i++) g.fillRect(30 + Math.random() * 6, -3 + Math.random() * 6, 2, 2); }
       g.restore();
-      if (st > 0.85) { g.beginPath(); g.ellipse(ex, 0, 18, 4, 0, 0, Math.PI * 2); g.strokeStyle = hexA(col, 0.6); g.lineWidth = 2; g.stroke(); }
       break;
     }
   }
@@ -279,7 +290,7 @@ function fighter(g, x, y, ty, phase, atk, flash, t, facing, scale) {
     g.beginPath(); g.moveTo(-5, fy + 1); g.lineTo(5, fy + 1); g.lineTo(0, fy + 9 + Math.sin(t * 25) * 2); g.closePath(); g.fill();
   }
   drawStick(g, k, col, 'visor');
-  if (ty.weapon === 'whip' || ty.move === 'glide') { // scarf trailing behind
+  if (ty.move === 'glide') { // scarf trailing behind
     const [nx, ny] = k.neck;
     g.beginPath(); g.moveTo(nx, ny); g.quadraticCurveTo(nx - 10, ny + Math.sin(t * 10) * 3, nx - 18, ny + 2 + Math.sin(t * 12) * 4);
     neon(g, '#c6ff5a', 1.6);
@@ -432,9 +443,12 @@ Draw.bolt = (g, s) => { // plasma orb from the pulse cannon, with a tail
   g.fillStyle = hexA('#38f6ff', 0.35); g.beginPath(); g.arc(s.x, s.y, 9, 0, Math.PI * 2); g.fill();
   g.fillStyle = '#e6feff'; g.beginPath(); g.arc(s.x, s.y, 4.5, 0, Math.PI * 2); g.fill();
 };
-Draw.arrow = (g, s) => { // rail slug: short bright streak
-  const sp = Math.hypot(s.vx, s.vy) || 1;
-  g.beginPath(); g.moveTo(s.x - s.vx / sp * 16, s.y - s.vy / sp * 16); g.lineTo(s.x, s.y); neon(g, '#ffd23d', 2);
+Draw.arrow = (g, s, t = 0) => { // spinning ring-blade thrown by Disc Slingers
+  g.save(); g.translate(s.x, s.y); g.scale(1, 0.55); g.rotate(t * 25);
+  g.beginPath(); g.arc(0, 0, 6, 0, Math.PI * 2); neon(g, '#ffd23d', 2);
+  g.beginPath(); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; g.moveTo(Math.cos(a) * 6, Math.sin(a) * 6); g.lineTo(Math.cos(a + 0.5) * 9, Math.sin(a + 0.5) * 9); }
+  neon(g, '#ffd23d', 1.4);
+  g.restore();
 };
 Draw.gloomfire = (g, s, t) => { // acid glob spat by Spore Eyes
   g.fillStyle = 'rgba(182,255,58,0.3)'; g.beginPath(); g.arc(s.x, s.y, 8, 0, Math.PI * 2); g.fill();

@@ -339,7 +339,7 @@ const Game = {
 
     for (const s of this.shots) {
       if (s.kind === 'bolt') Draw.bolt(g, s);
-      else if (s.kind === 'arrow') Draw.arrow(g, s);
+      else if (s.kind === 'arrow') Draw.arrow(g, s, this.t);
       else Draw.gloomfire(g, s, this.t);
     }
 

@@ -9,14 +9,14 @@ const BALLISTA = { x: 72, y: 222 };
 // move: how the fighter travels. dash = burst sprints, glide = hover-skates,
 // jog = steady run, stomp = heavy strides, scuttle = low skitter, float = no legs.
 const UNIT_TYPES = [
-  { id: 'scribbler', name: 'Volt Blade', cost: 30,  cd: 1.2, hp: 60,  dmg: 10, range: 20,  atk: 0.8, speed: 46, unlock: 1,
-    color: '#38f6ff', weapon: 'katana', move: 'dash' },
-  { id: 'lancer',    name: 'Arc Lasher', cost: 60, cd: 2.5, hp: 85, dmg: 15, range: 46, atk: 1.0, speed: 40, unlock: 2,
-    color: '#7dff6a', weapon: 'whip', move: 'glide' },
-  { id: 'slinger',   name: 'Rail Gunner', cost: 85, cd: 3.5, hp: 45, dmg: 13, range: 200, atk: 1.5, speed: 38, unlock: 3,
-    color: '#ffd23d', weapon: 'rifle', move: 'jog', ranged: true },
-  { id: 'golem',     name: 'Pulse Titan', cost: 170, cd: 8, hp: 340, dmg: 32, range: 28, atk: 1.7, speed: 24, unlock: 5,
-    color: '#b78cff', weapon: 'hammer', move: 'stomp', big: 1.5 },
+  { id: 'scribbler', name: 'Twin Fang', cost: 30,  cd: 1.2, hp: 60,  dmg: 10, range: 20,  atk: 0.8, speed: 46, unlock: 1,
+    color: '#38f6ff', weapon: 'daggers', move: 'dash' },
+  { id: 'lancer',    name: 'Spin Glaive', cost: 60, cd: 2.5, hp: 85, dmg: 15, range: 46, atk: 1.0, speed: 40, unlock: 2,
+    color: '#7dff6a', weapon: 'glaive', move: 'glide' },
+  { id: 'slinger',   name: 'Disc Slinger', cost: 85, cd: 3.5, hp: 45, dmg: 13, range: 200, atk: 1.5, speed: 38, unlock: 3,
+    color: '#ffd23d', weapon: 'disc', move: 'jog', ranged: true },
+  { id: 'golem',     name: 'Drill Titan', cost: 170, cd: 8, hp: 340, dmg: 32, range: 28, atk: 1.7, speed: 24, unlock: 5,
+    color: '#b78cff', weapon: 'drill', move: 'stomp', big: 1.5 },
 ];
 
 // Enemies: the Glitch Swarm, neon monsters that fight with claws, jaws and acid.
