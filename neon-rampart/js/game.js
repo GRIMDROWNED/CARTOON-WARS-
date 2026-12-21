@@ -1,4 +1,4 @@
-// Core battle simulation for Doodle Bastion.
+// Core battle simulation for Neon Rampart.
 
 const SAVE_KEY = 'doodleBastionSave.v1';
 
@@ -80,12 +80,12 @@ const Game = {
       }
     } else if (sp.id === 'freeze') {
       this.freezeT = 3 + lvl;
-      for (let j = 0; j < 30; j++) this.puff(500 + Math.random() * 400, 200 + Math.random() * 220, '#9fd8ff');
+      for (let j = 0; j < 30; j++) this.puff(500 + Math.random() * 400, 200 + Math.random() * 220, '#8fe8ff');
     } else if (sp.id === 'mend') {
       const heal = this.maxHp * (0.15 + lvl * 0.05);
       this.hp = Math.min(this.maxHp, this.hp + heal);
-      this.text(BALLISTA.x, BALLISTA.y - 40, '+' + Math.round(heal), '#2f9e44');
-      for (let j = 0; j < 20; j++) this.puff(20 + Math.random() * 100, 250 + Math.random() * 170, '#9be39b');
+      this.text(BALLISTA.x, BALLISTA.y - 40, '+' + Math.round(heal), '#7dff6a');
+      for (let j = 0; j < 20; j++) this.puff(20 + Math.random() * 100, 250 + Math.random() * 170, '#7dff6a');
     }
     return true;
   },
@@ -123,7 +123,7 @@ const Game = {
   puff(x, y, color, n = 1) {
     for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120, life: 0.6, color });
   },
-  text(x, y, s, color = '#2a2433') { this.texts.push({ x, y, s, color, life: 0.9 }); },
+  text(x, y, s, color = '#ffffff') { this.texts.push({ x, y, s, color, life: 0.9 }); },
 
   // ---------- enemy director ----------
   spawnEnemy(key) {
@@ -149,7 +149,7 @@ const Game = {
     if (this.keepHp < this.keepMax * 0.5) this.spawnT *= 0.75;
     if (s % 5 === 0 && !this.bossSpawned && this.keepHp < this.keepMax * 0.7) {
       this.bossSpawned = true; this.spawnEnemy('boss');
-      this.text(KEEP_X - 40, 160, 'The Gloom King marches!', '#8a1f3d');
+      this.text(KEEP_X - 40, 160, 'The Glitch Overlord arrives!', '#ff4fd8');
     }
   },
 
@@ -163,7 +163,7 @@ const Game = {
   damage(target, amount, isEnemyList) {
     target.hp -= amount; target.flash = 0.08;
     this.text(target.x + (Math.random() - 0.5) * 10, target.y - 62 * (target.type.size || target.type.big || 1), Math.round(amount),
-      isEnemyList ? '#d0263b' : '#555');
+      isEnemyList ? '#ffd23d' : '#ff8fa0');
     Sfx.hit();
   },
 
@@ -197,15 +197,15 @@ const Game = {
           }
         }
       } else {
-        u.x += side * ty.speed * dt * slow;
+        u.x += side * ty.speed * dt * slow * moveFactor(ty.move, u.phase);
         u.phase += dt * 9 * slow;
       }
     }
   },
 
   hitCastle(side, dmg) {
-    if (side > 0) { this.keepHp -= dmg; this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#d0263b'); }
-    else { this.hp -= dmg; this.text(60, GROUND - 150, Math.round(dmg), '#555'); }
+    if (side > 0) { this.keepHp -= dmg; this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#ffd23d'); }
+    else { this.hp -= dmg; this.text(60, GROUND - 150, Math.round(dmg), '#ff8fa0'); }
     Sfx.hit();
   },
 
@@ -221,21 +221,21 @@ const Game = {
         const sz = f.type.size || f.type.big || 1;
         if (Math.abs(f.x - s.x) < 15 * sz && s.y > f.y - 56 * sz && s.y < f.y + 2) {
           s.hit.add(f); this.damage(f, s.dmg, s.from > 0);
-          this.puff(s.x, s.y, s.from > 0 ? '#8fc65a' : '#2f6fd6', 3);
+          this.puff(s.x, s.y, s.from > 0 ? '#ff3b5c' : '#38f6ff', 3);
           if (--s.pierce <= 0) { s.dead = true; break; }
         }
       }
       if (s.dead) continue;
       // castles
       if (s.from > 0 && s.x > KEEP_X + 6 && s.x < KEEP_X + 110 && s.y > GROUND - 230) {
-        this.hitCastle(1, s.kind === 'bolt' ? s.dmg * 0.35 : s.dmg); s.dead = true; this.puff(s.x, s.y, '#8b5e3c', 4); continue;
+        this.hitCastle(1, s.kind === 'bolt' ? s.dmg * 0.35 : s.dmg); s.dead = true; this.puff(s.x, s.y, '#ff3b5c', 4); continue;
       }
       if (s.from < 0 && s.x < BASTION_X && s.y > GROUND - 200) {
         this.hitCastle(-1, s.dmg); s.dead = true; continue;
       }
       if (s.y >= GROUND + 4) {
         if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
-        this.puff(s.x, GROUND, '#a58a5a', 2);
+        this.puff(s.x, GROUND, '#38f6ff', 2);
       }
       if (s.x < -50 || s.x > W + 50) s.dead = true;
     }
@@ -265,7 +265,7 @@ const Game = {
     this.enemies = this.enemies.filter(e => {
       if (e.hp > 0) return true;
       this.gold += e.type.reward; this.kills++;
-      this.text(e.x, e.y - 60, '+' + e.type.reward + 'g', '#b07800'); Sfx.coin();
+      this.text(e.x, e.y - 60, '+' + e.type.reward + 'c', '#ffd23d'); Sfx.coin();
       for (let i = 0; i < 8; i++) this.puff(e.x, e.y - 20, e.type.color);
       return false;
     });
@@ -297,7 +297,7 @@ const Game = {
       if (this.stage === d.stage) d.stage++;
       d.best = Math.max(d.best, this.stage);
       Sfx.boom(); setTimeout(() => Sfx.win(), 300);
-      for (let i = 0; i < 40; i++) this.puff(KEEP_X + Math.random() * 110, GROUND - Math.random() * 230, Math.random() < 0.5 ? '#8b5e3c' : '#5b4a6e');
+      for (let i = 0; i < 40; i++) this.puff(KEEP_X + Math.random() * 110, GROUND - Math.random() * 230, Math.random() < 0.5 ? '#ff3b5c' : '#ff4fd8');
     } else {
       drops = 1 + Math.floor(this.kills / 8);
       Sfx.lose();
@@ -319,7 +319,7 @@ const Game = {
       const speed = 260 + this.power * 560;
       let x = BALLISTA.x + Math.cos(this.aim) * 30, y = BALLISTA.y + Math.sin(this.aim) * 30;
       let vx = Math.cos(this.aim) * speed, vy = Math.sin(this.aim) * speed;
-      g.fillStyle = 'rgba(42,36,51,0.45)';
+      g.fillStyle = 'rgba(56,246,255,0.6)';
       for (let i = 0; i < 22 && y < GROUND; i++) {
         for (let k = 0; k < 4; k++) { vy += 420 * 0.02; x += vx * 0.02; y += vy * 0.02; }
         g.beginPath(); g.arc(x, y, 2.4, 0, Math.PI * 2); g.fill();
@@ -328,13 +328,13 @@ const Game = {
 
     const all = [...this.units, ...this.enemies].sort((a, b) => a.x - b.x);
     for (const f of all) {
-      if (f.side > 0) Draw.hero(g, f.x, f.y, f.type, f.phase, f.swing, f.flash);
+      if (f.side > 0) Draw.hero(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, CHAR_SCALE, this.t);
       else {
         Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
-        if (this.freezeT > 0) { g.fillStyle = 'rgba(150,210,255,0.35)'; g.beginPath(); g.arc(f.x, f.y - 20 * (f.type.size || 1), 18 * (f.type.size || 1), 0, Math.PI * 2); g.fill(); }
+        if (this.freezeT > 0) { g.fillStyle = 'rgba(120,230,255,0.25)'; g.beginPath(); g.arc(f.x, f.y - 20 * (f.type.size || 1), 18 * (f.type.size || 1), 0, Math.PI * 2); g.fill(); }
       }
       const sz = f.type.size || f.type.big || 1;
-      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 70 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#4fa3ff' : '#ff4d5a');
+      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 70 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#38f6ff' : '#ff3b5c');
     }
 
     for (const s of this.shots) {
@@ -349,16 +349,16 @@ const Game = {
     for (const tx of this.texts) { g.globalAlpha = Math.min(1, tx.life * 2); g.fillStyle = tx.color; g.fillText(tx.s, tx.x, tx.y); }
     g.globalAlpha = 1;
 
-    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#2f6fd6', `Bastion ${Math.ceil(this.hp)} / ${this.maxHp}`);
-    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#c23b5a', `Gloomfort ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
+    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#38f6ff', `Rampart ${Math.ceil(this.hp)} / ${this.maxHp}`);
+    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#ff3b5c', `Glitch Hive ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
 
     if (this.result) {
-      g.fillStyle = 'rgba(29,27,38,' + Math.min(0.55, this.resultT) + ')'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#fff7e0'; g.textAlign = 'center';
+      g.fillStyle = 'rgba(5,2,12,' + Math.min(0.55, this.resultT) + ')'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#e6feff'; g.textAlign = 'center';
       g.font = 'bold 54px Trebuchet MS';
-      g.fillText(this.result.won ? 'Gloomfort toppled!' : 'The Bastion fell...', W / 2, 220);
+      g.fillText(this.result.won ? 'Glitch Hive destroyed!' : 'The Rampart fell...', W / 2, 220);
       g.font = 'bold 24px Trebuchet MS';
-      g.fillText(`+${this.result.drops} ink drops`, W / 2, 265);
+      g.fillText(`+${this.result.drops} cores`, W / 2, 265);
       if (this.resultT > 1.2) { g.font = '18px Trebuchet MS'; g.fillText('Click to visit the workshop', W / 2, 310); }
     }
   },
@@ -368,7 +368,7 @@ const Game = {
     Draw.bastion(g, 1, 1, -0.3 + Math.sin(this.t) * 0.15, 0, 1, this.t);
     for (let i = 0; i < 4; i++) {
       const x = 170 + ((this.t * 40 + i * 70) % 300);
-      Draw.hero(g, x, GROUND, UNIT_TYPES[i], this.t * 9 + i, 0, 0);
+      Draw.hero(g, x, GROUND, UNIT_TYPES[i], this.t * 9 + i, 0, 0, CHAR_SCALE, this.t);
     }
     for (let i = 0; i < 3; i++) {
       const x = 800 - ((this.t * 35 + i * 90) % 280);

@@ -23,10 +23,10 @@
   const unitBtns = UNIT_TYPES.map((ty, i) => {
     const b = document.createElement('button'); b.className = 'ubtn';
     const ic = document.createElement('canvas'); ic.width = 40; ic.height = 40;
-    const ig = ic.getContext('2d'); Draw.hero(ig, 20, 39, ty, 0.6, 0, 0, ty.big ? 0.5 : 0.72);
+    const ig = ic.getContext('2d'); ig.fillStyle = '#0b0618'; ig.fillRect(0, 0, 40, 40); Draw.hero(ig, 20, 38, ty, 0.6, 0, 0, ty.big ? 0.5 : 0.7, 0);
     b.innerHTML = `<span class="key">${i + 1}</span>`;
     b.appendChild(ic);
-    b.insertAdjacentHTML('beforeend', `<span>${ty.name}</span><span class="cost">${ty.cost}g</span><div class="cd"></div>`);
+    b.insertAdjacentHTML('beforeend', `<span>${ty.name}</span><span class="cost">${ty.cost}c</span><div class="cd"></div>`);
     b.addEventListener('pointerdown', e => { e.stopPropagation(); Sfx.unlock(); Game.spawnUnit(i); });
     $('unitBtns').appendChild(b);
     return b;
@@ -34,7 +34,7 @@
   const spellBtns = SPELLS.map((sp, i) => {
     const b = document.createElement('button'); b.className = 'sbtn ink';
     b.title = sp.desc;
-    b.innerHTML = `<span class="key" style="position:absolute;top:1px;left:4px;font-size:11px;opacity:.6">${sp.key}</span>${sp.name}<br><small>${sp.mana} ink</small><div class="cd" style="position:absolute;left:0;bottom:0;width:100%;background:rgba(42,36,51,.35)"></div>`;
+    b.innerHTML = `<span class="key" style="position:absolute;top:1px;left:4px;font-size:11px;opacity:.6">${sp.key}</span>${sp.name}<br><small>${sp.mana} energy</small><div class="cd" style="position:absolute;left:0;bottom:0;width:100%;background:rgba(0,0,0,.45)"></div>`;
     b.addEventListener('pointerdown', e => { e.stopPropagation(); Sfx.unlock(); Game.castSpell(i); });
     $('spellBtns').appendChild(b);
     return b;
@@ -71,7 +71,7 @@
       const el = document.createElement('div'); el.className = 'item';
       el.innerHTML = `<div><div class="name">${u.name} <span class="lvl">${lvl}/${u.max}</span></div><div>${u.desc(lvl)}</div></div>`;
       const b = document.createElement('button');
-      b.textContent = maxed ? 'Max' : `${cost} drops`;
+      b.textContent = maxed ? 'Max' : `${cost} cores`;
       b.disabled = maxed || d.drops < cost;
       b.addEventListener('click', () => {
         if (d.drops < cost || maxed) return;
@@ -82,7 +82,7 @@
     // replay older stages
     if (d.stage > 2) {
       const el = document.createElement('div'); el.className = 'item'; el.style.gridColumn = '1 / -1';
-      el.innerHTML = `<div><div class="name">Replay a cleared stage</div><div>Farm ink drops on earlier stages.</div></div>`;
+      el.innerHTML = `<div><div class="name">Replay a cleared stage</div><div>Farm cores on earlier stages.</div></div>`;
       const sel = document.createElement('select');
       for (let s = 1; s < d.stage; s++) sel.add(new Option('Stage ' + s, s));
       sel.value = d.stage - 1;
@@ -161,5 +161,5 @@
   requestAnimationFrame(frame);
   show('menu');
 
-  window.DoodleBastion = { Game, Save }; // handy for debugging
+  window.NeonRampart = { Game, Save }; // handy for debugging
 })();
