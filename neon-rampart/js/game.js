@@ -1,6 +1,7 @@
-// Core battle simulation for Neon Rampart.
+// Core battle simulation for Neon Rampart: 60 levels across six worlds,
+// role-based troops, a 10-troop squad and world-specific enemies.
 
-const SAVE_KEY = 'doodleBastionSave.v1';
+const SAVE_KEY = 'doodleBastionSave.v1'; // kept so older saves carry over
 
 const Save = {
   data: null,
@@ -8,38 +9,63 @@ const Save = {
     try { this.data = JSON.parse(localStorage.getItem(SAVE_KEY)); } catch (e) { this.data = null; }
     if (!this.data) this.data = { stage: 1, best: 0, drops: 0, up: {} };
     UPGRADES.forEach(u => { if (this.data.up[u.id] == null) this.data.up[u.id] = 0; });
+    this.data.stage = Math.min(MAX_LEVEL, this.data.stage || 1);
+    if (!Array.isArray(this.data.squad)) this.data.squad = [];
+    this.data.squad = this.data.squad.filter(id => TROOP_BY_ID[id] && this.unlocked(id));
+    this.fillSquad();
     return this.data;
+  },
+  unlocked(id) { return TROOP_BY_ID[id].unlock <= this.data.stage; },
+  unlockedTroops() { return TROOPS.filter(t => this.unlocked(t.id)); },
+  // newly unlocked troops join the squad automatically while there is room
+  fillSquad() {
+    for (const t of this.unlockedTroops()) {
+      if (this.data.squad.length >= SQUAD_SIZE) break;
+      if (!this.data.squad.includes(t.id) && !(this.data.benched || []).includes(t.id)) this.data.squad.push(t.id);
+    }
+  },
+  toggleSquad(id) {
+    const sq = this.data.squad, bench = this.data.benched || (this.data.benched = []);
+    const i = sq.indexOf(id);
+    if (i >= 0) { sq.splice(i, 1); if (!bench.includes(id)) bench.push(id); }
+    else if (sq.length < SQUAD_SIZE && this.unlocked(id)) { sq.push(id); bench.splice(bench.indexOf(id), 1); }
+    this.store();
   },
   store() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(this.data)); } catch (e) { /* storage blocked */ } },
   reset() { try { localStorage.removeItem(SAVE_KEY); } catch (e) { /* ignore */ } return this.load(); },
 };
 
 const Game = {
-  state: 'menu', // menu | battle | over
+  state: 'menu', // menu | battle
   speed: 1,
   paused: false,
   t: 0,
+  stage: 1,
+
+  get world() { return worldOf(this.stage); },
 
   start(stage) {
     const up = Save.data.up;
     this.stage = stage;
     this.t = 0;
     this.units = []; this.enemies = []; this.shots = []; this.parts = []; this.texts = [];
-    this.gold = 60; this.mana = 20;
+    this.squad = Save.data.squad.map(id => TROOP_BY_ID[id]);
+    this.gold = 60 * incomeScale(stage); this.mana = 20;
     this.maxMana = 100 + up.ink * 15;
     this.manaRegen = 4 * (1 + up.ink * 0.1);
-    this.goldRate = 9 * (1 + up.goldRate * 0.15);
-    this.maxHp = Math.round(1000 * (1 + up.wall * 0.2));
+    this.goldRate = 9 * (1 + up.goldRate * 0.15) * incomeScale(stage);
+    this.maxHp = Math.round(1000 * (1 + up.wall * 0.2) * (1 + (stage - 1) * 0.08));
     this.hp = this.maxHp;
-    this.keepMax = 500 + stage * 260;
+    this.keepMax = Math.round((500 + stage * 260) * (1 + Math.max(0, stage - 20) * 0.04));
     this.keepHp = this.keepMax;
     this.aim = -0.35; this.power = 0; this.charging = false;
     this.reloadTime = 1.1 * (1 - up.reload * 0.12);
     this.reload = this.reloadTime;
-    this.unitCd = UNIT_TYPES.map(() => 0);
+    this.unitCd = this.squad.map(() => 0);
     this.spellCd = SPELLS.map(() => 0);
     this.freezeT = 0;
     this.spawnT = 2.5;
+    this.eliteT = 18;
     this.bossSpawned = false;
     this.kills = 0;
     this.result = null; this.resultT = 0;
@@ -47,21 +73,24 @@ const Game = {
     this.paused = false;
   },
 
-  enemyScale() { return 1 + (this.stage - 1) * 0.16; },
   unitScale() { return 1 + Save.data.up.train * 0.12; },
+  boltMul() { return (1 + Save.data.up.boltDmg * 0.25) * (1 + (this.stage - 1) * 0.12); },
 
   // ---------- player actions ----------
   spawnUnit(i) {
-    const ty = UNIT_TYPES[i];
-    if (this.state !== 'battle' || this.result) return false;
-    if (Save.data.stage < ty.unlock && this.stage < ty.unlock) return false;
+    const ty = this.squad && this.squad[i];
+    if (!ty || this.state !== 'battle' || this.result) return false;
     if (this.gold < ty.cost || this.unitCd[i] > 0) return false;
     this.gold -= ty.cost; this.unitCd[i] = ty.cd;
     const k = this.unitScale();
-    this.units.push({ type: ty, x: BASTION_X - 10, y: GROUND, hp: ty.hp * k, maxHp: ty.hp * k, dmg: ty.dmg * k,
-      atkT: 0, swing: 0, phase: Math.random() * 6, flash: 0, side: 1 });
+    this.units.push(this.makeFighter(ty, BASTION_X - 10, ty.hp * k, ty.dmg * k, 1));
     Sfx.spawn();
     return true;
+  },
+
+  makeFighter(type, x, hp, dmg, side) {
+    return { type, x, y: GROUND, hp, maxHp: hp, dmg, atkT: 0, swing: 0, phase: Math.random() * 6, flash: 0, side,
+      slowT: 0, slowF: 1, stunT: 0, wardT: 0 };
   },
 
   castSpell(i) {
@@ -89,8 +118,6 @@ const Game = {
     }
     return true;
   },
-
-  boltMul() { return 1 + Save.data.up.boltDmg * 0.25; },
 
   aimAt(px, py) {
     this.aim = Math.max(-1.45, Math.min(0.9, Math.atan2(py - BALLISTA.y, px - BALLISTA.x)));
@@ -123,84 +150,149 @@ const Game = {
   puff(x, y, color, n = 1) {
     for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120, life: 0.6, color });
   },
-  text(x, y, s, color = '#ffffff') { this.texts.push({ x, y, s, color, life: 0.9 }); },
+  text(x, y, s, color = '#ffffff') { if (this.texts.length < 60) this.texts.push({ x, y, s, color, life: 0.9 }); },
 
   // ---------- enemy director ----------
-  spawnEnemy(key) {
-    const ty = ENEMY_TYPES[key], k = this.enemyScale();
-    this.enemies.push({ type: ty, key, x: KEEP_X + 30, y: GROUND, hp: ty.hp * k, maxHp: ty.hp * k, dmg: ty.dmg * (0.6 + k * 0.4),
-      atkT: 0, swing: 0, phase: Math.random() * 6, flash: 0, side: -1 });
+  spawnEnemy(id) {
+    const ty = ENEMY_BY_ID[id], k = levelScale(this.stage);
+    this.enemies.push(this.makeFighter(ty, KEEP_X + 30, ty.hp * k, ty.dmg * (0.6 + k * 0.4), -1));
+  },
+  // Weighted pool: this world's regulars, earlier worlds' regulars, and elites from mid-world on.
+  enemyPool() {
+    const wi = worldIndex(this.stage), li = (this.stage - 1) % 10 + 1;
+    const pool = [];
+    for (const e of ENEMIES) {
+      if (e.tier === 'reg' && e.w === wi) pool.push([e.id, 10]);
+      else if (e.tier === 'reg' && e.w < wi) pool.push([e.id, 3]);
+    }
+    if (li >= 3 && pool.length) pool.push([pool[0][0], 3]); // denser waves later in a world
+    return pool;
+  },
+  elitePool() {
+    const wi = worldIndex(this.stage), li = (this.stage - 1) % 10 + 1;
+    return ENEMIES.filter(e => e.tier === 'elite' && (e.w < wi || (e.w === wi && li >= 5))).map(e => e.id);
   },
   director(dt) {
-    this.spawnT -= dt;
-    if (this.spawnT > 0) return;
-    const s = this.stage;
-    const pool = Object.entries(ENEMY_TYPES).filter(([, e]) => e.from <= s);
-    const weights = pool.map(([k]) => ({ blot: 10, horn: 5, spitter: 4, hulk: 1.5 })[k] || 0);
-    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
-    let pick = pool[0][0];
-    for (let i = 0; i < pool.length; i++) { r -= weights[i]; if (r <= 0) { pick = pool[i][0]; break; } }
-    this.spawnEnemy(pick);
-    // small packs later on
-    if (s >= 3 && Math.random() < 0.25) this.spawnEnemy('blot');
-    const base = Math.max(1.2, 4.2 - s * 0.22);
-    this.spawnT = base * (0.7 + Math.random() * 0.6);
-    // pressure ramps up when the keep is hurt
-    if (this.keepHp < this.keepMax * 0.5) this.spawnT *= 0.75;
-    if (s % 5 === 0 && !this.bossSpawned && this.keepHp < this.keepMax * 0.7) {
-      this.bossSpawned = true; this.spawnEnemy('boss');
-      this.text(KEEP_X - 40, 160, 'The Overmaw rises!', '#ff1f6b');
+    const li = (this.stage - 1) % 10 + 1;
+    this.spawnT -= dt; this.eliteT -= dt;
+    const elites = this.elitePool();
+    if (elites.length && this.eliteT <= 0) {
+      this.spawnEnemy(elites[Math.floor(Math.random() * elites.length)]);
+      this.eliteT = Math.max(10, 26 - li);
     }
+    if (li === 10 && !this.bossSpawned && this.keepHp < this.keepMax * 0.7) {
+      const boss = ENEMIES.find(e => e.tier === 'boss' && e.w === worldIndex(this.stage));
+      this.bossSpawned = true; this.spawnEnemy(boss.id);
+      this.text(KEEP_X - 60, 160, boss.name + ' appears!', '#ff4f6b');
+    }
+    if (this.spawnT > 0) return;
+    const pool = this.enemyPool();
+    let r = Math.random() * pool.reduce((a, b) => a + b[1], 0), pick = pool[0][0];
+    for (const [id, w] of pool) { r -= w; if (r <= 0) { pick = id; break; } }
+    this.spawnEnemy(pick);
+    if (li >= 4 && Math.random() < 0.25) this.spawnEnemy(pool[0][0]);
+    const base = Math.max(1.5, 4.2 - li * 0.25);
+    this.spawnT = base * (0.7 + Math.random() * 0.6);
+    if (this.keepHp < this.keepMax * 0.5) this.spawnT *= 0.75;
   },
 
   // ---------- combat helpers ----------
-  frontOf(list, side) {
-    // nearest opponent along the lane for a fighter moving in `side` direction
+  sizeOf(f) { return f.type.size || f.type.big || 1; },
+  frontOf(list, side, me) {
     let best = null, bd = Infinity;
-    for (const o of list) { const d = (o.x - this.cur.x) * side; if (d > -10 && d < bd) { bd = d; best = o; } }
+    for (const o of list) { const d = (o.x - me.x) * side; if (d > -10 && d < bd) { bd = d; best = o; } }
     return [best, bd];
   },
-  damage(target, amount, isEnemyList) {
-    target.hp -= amount; target.flash = 0.08;
-    this.text(target.x + (Math.random() - 0.5) * 10, target.y - 62 * (target.type.size || target.type.big || 1), Math.round(amount),
-      isEnemyList ? '#ffd23d' : '#ff8fa0');
+  damage(target, amount, toEnemy, attacker) {
+    let a = amount * (1 - (target.type.armor || 0)) * (target.wardT > 0 ? 0.7 : 1);
+    target.hp -= a; target.flash = 0.08;
+    if (attacker && target.type.thorns && attacker.hp > 0) { attacker.hp -= a * target.type.thorns; attacker.flash = 0.08; }
+    this.text(target.x + (Math.random() - 0.5) * 10, target.y - 62 * this.sizeOf(target), Math.round(a), toEnemy ? '#ffd23d' : '#ff8fa0');
     Sfx.hit();
+  },
+  applyEffects(src, target) {
+    const ty = src.type;
+    if (ty.slow) { target.slowF = ty.slow[0]; target.slowT = Math.max(target.slowT, ty.slow[1]); }
+    if (ty.stun && !target.type.boss && target.type.tier !== 'boss') target.stunT = Math.max(target.stunT, ty.stun);
+    if (ty.knock && target.type.tier !== 'boss') {
+      const resist = this.sizeOf(target);
+      target.x += src.side * ty.knock / resist;
+      target.x = Math.max(BASTION_X + 10, Math.min(KEEP_X + 20, target.x));
+    }
+  },
+  hitArea(x, radius, dmg, toEnemy, src) {
+    const list = toEnemy ? this.enemies : this.units;
+    for (const f of list) if (Math.abs(f.x - x) <= radius) { this.damage(f, dmg, toEnemy, null); if (src) this.applyEffects(src, f); }
+    if (toEnemy && x + radius > KEEP_X) this.hitCastle(1, dmg * 0.5);
+  },
+
+  // healer: mend the most hurt ally in range; seer also wards allies
+  trySupport(u) {
+    const ty = u.type;
+    let best = null, frac = 0.98;
+    for (const a of this.units) {
+      if (Math.abs(a.x - u.x) > ty.healRange) continue;
+      const f = a.hp / a.maxHp; if (f < frac) { frac = f; best = a; }
+    }
+    if (!best && !ty.ward) return false;
+    const heal = ty.heal * this.unitScale();
+    if (best) {
+      best.hp = Math.min(best.maxHp, best.hp + heal);
+      this.text(best.x, best.y - 66 * this.sizeOf(best), '+' + Math.round(heal), '#7dff6a');
+      this.puff(best.x, best.y - 30, '#9dffb0', 3);
+    }
+    if (ty.ward) for (const a of this.units) if (Math.abs(a.x - u.x) <= ty.healRange) a.wardT = 3;
+    return !!best;
   },
 
   stepFighters(list, foes, dt, side) {
-    const slow = side < 0 && this.freezeT > 0 ? 0.45 : 1;
+    const globalSlow = side < 0 && this.freezeT > 0 ? 0.45 : 1;
     for (const u of list) {
-      this.cur = u;
-      u.flash -= dt; u.atkT -= dt * slow;
+      u.flash -= dt; u.slowT -= dt; u.stunT -= dt; u.wardT -= dt;
       if (u.swing > 0) u.swing = Math.max(0, u.swing - dt * 3);
-      const [foe, dist] = this.frontOf(foes, side);
+      if (u.stunT > 0) continue;
+      const slow = globalSlow * (u.slowT > 0 ? u.slowF : 1);
+      u.atkT -= dt * slow;
       const ty = u.type;
+      const [foe, dist] = this.frontOf(foes, side, u);
       const castleDist = side > 0 ? KEEP_X - u.x : u.x - BASTION_X;
-      const reach = ty.range + (foe ? 10 * ((foe.type.size || foe.type.big || 1)) : 0);
+      const reach = ty.range + (foe ? 10 * this.sizeOf(foe) : 0);
       let target = null;
       if (foe && dist <= reach) target = foe;
       else if (castleDist <= ty.range + 4) target = 'castle';
-      // also stop behind friendly in front so the line looks orderly? keep it simple: no blocking among friends.
+
+      // supports heal on their own timer and hang back behind the front line
+      if (ty.heal && u.atkT <= 0 && this.trySupport(u)) { u.atkT = ty.atk; u.swing = 1; continue; }
+      if (ty.heal && !target) {
+        const [ally, ad] = this.frontOf(this.units.filter(a => a !== u && !a.type.heal), 1, u);
+        if (ally && ad < 70) { u.phase += dt * 2; continue; }
+      }
+
       if (target) {
         if (u.atkT <= 0) {
           u.atkT = ty.atk; u.swing = 1;
-          if (ty.ranged) {
-            const tx = target === 'castle' ? (side > 0 ? KEEP_X + 20 : BASTION_X - 20) : target.x;
-            const ty2 = target === 'castle' ? GROUND - 80 : GROUND - 25;
-            const dx = tx - u.x, T = Math.max(0.35, Math.abs(dx) / 260);
-            this.shots.push({ kind: side > 0 ? 'arrow' : 'gloom', x: u.x, y: u.y - 30, vx: dx / T,
-              vy: (ty2 - (u.y - 30)) / T - 0.5 * 500 * T, dmg: u.dmg, pierce: 1, hit: new Set(), from: side, g: 500 });
-          } else if (target === 'castle') {
-            this.hitCastle(side, u.dmg);
-          } else {
-            this.damage(target, u.dmg, side > 0);
-          }
+          const ranged = side > 0 ? ty.proj : ty.ranged;
+          if (ranged) this.shoot(u, target, side, ranged);
+          else if (target === 'castle') this.hitCastle(side, u.dmg);
+          else { this.damage(target, u.dmg, side > 0, u); this.applyEffects(u, target); if (ty.fire) this.puff(target.x, target.y - 20, '#ffb23d', 3); }
         }
       } else {
         u.x += side * ty.speed * dt * slow * moveFactor(ty.move, u.phase);
         u.phase += dt * 9 * slow;
       }
     }
+  },
+
+  shoot(u, target, side, kind) {
+    const tx = target === 'castle' ? (side > 0 ? KEEP_X + 20 : BASTION_X - 20) : target.x;
+    const ty2 = target === 'castle' ? GROUND - 80 : GROUND - 25;
+    const flat = kind === 'rail' || kind === 'quarrel';
+    const speed = flat ? 620 : 260;
+    const dx = tx - u.x, T = Math.max(flat ? 0.05 : 0.35, Math.abs(dx) / speed);
+    const grav = flat ? 60 : 500;
+    this.shots.push({ kind, x: u.x, y: u.y - 30 * this.sizeOf(u), vx: dx / T,
+      vy: (ty2 - (u.y - 30 * this.sizeOf(u))) / T - 0.5 * grav * T, dmg: u.dmg, pierce: u.type.pierce || 1,
+      hit: new Set(), from: side, g: grav, src: u, splash: u.type.splash });
   },
 
   hitCastle(side, dmg) {
@@ -215,31 +307,37 @@ const Game = {
       if (s.stuck != null) { s.stuck -= dt; if (s.stuck <= 0) s.dead = true; continue; }
       s.vy += (s.g || 420) * dt;
       s.x += s.vx * dt; s.y += s.vy * dt;
-      const foes = s.from > 0 ? this.enemies : this.units;
+      const toEnemy = s.from > 0;
+      const foes = toEnemy ? this.enemies : this.units;
       for (const f of foes) {
         if (s.hit.has(f) || f.hp <= 0) continue;
-        const sz = f.type.size || f.type.big || 1;
+        const sz = this.sizeOf(f);
         if (Math.abs(f.x - s.x) < 15 * sz && s.y > f.y - 56 * sz && s.y < f.y + 2) {
-          s.hit.add(f); this.damage(f, s.dmg, s.from > 0);
-          this.puff(s.x, s.y, s.from > 0 ? '#ff3b5c' : '#38f6ff', 3);
+          s.hit.add(f);
+          if (s.splash) { this.hitArea(s.x, s.splash, s.dmg, toEnemy, s.src); this.burst(s); s.dead = true; break; }
+          this.damage(f, s.dmg, toEnemy, null);
+          if (s.src) this.applyEffects(s.src, f);
+          this.puff(s.x, s.y, toEnemy ? '#ff3b5c' : '#38f6ff', 3);
           if (--s.pierce <= 0) { s.dead = true; break; }
         }
       }
       if (s.dead) continue;
-      // castles
-      if (s.from > 0 && s.x > KEEP_X + 6 && s.x < KEEP_X + 110 && s.y > GROUND - 230) {
+      if (toEnemy && s.x > KEEP_X + 6 && s.x < KEEP_X + 110 && s.y > GROUND - 230) {
         this.hitCastle(1, s.kind === 'bolt' ? s.dmg * 0.35 : s.dmg); s.dead = true; this.puff(s.x, s.y, '#ff3b5c', 4); continue;
       }
-      if (s.from < 0 && s.x < BASTION_X && s.y > GROUND - 200) {
-        this.hitCastle(-1, s.dmg); s.dead = true; continue;
-      }
+      if (!toEnemy && s.x < BASTION_X && s.y > GROUND - 200) { this.hitCastle(-1, s.dmg); s.dead = true; continue; }
       if (s.y >= GROUND + 4) {
-        if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
-        this.puff(s.x, GROUND, '#38f6ff', 2);
+        if (s.splash) { this.hitArea(s.x, s.splash, s.dmg, toEnemy, s.src); this.burst(s); s.dead = true; }
+        else if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
+        this.puff(s.x, GROUND, this.world.orb, 2);
       }
       if (s.x < -50 || s.x > W + 50) s.dead = true;
     }
     this.shots = this.shots.filter(s => !s.dead);
+  },
+  burst(s) {
+    const c = s.kind === 'spore' ? '#c6ff5a' : '#ffb23d';
+    for (let i = 0; i < 10; i++) this.puff(s.x, s.y, c);
   },
 
   update(dt) {
@@ -261,22 +359,22 @@ const Game = {
     this.stepFighters(this.enemies, this.units, dt, -1);
     this.stepShots(dt);
 
-    // deaths
+    const rewardMul = Math.pow(incomeScale(this.stage), 0.8);
     this.enemies = this.enemies.filter(e => {
       if (e.hp > 0) return true;
-      this.gold += e.type.reward; this.kills++;
-      this.text(e.x, e.y - 60, '+' + e.type.reward + 'c', '#ffd23d'); Sfx.coin();
+      const r = Math.round(e.type.reward * rewardMul);
+      this.gold += r; this.kills++;
+      this.text(e.x, e.y - 60, '+' + r + 'c', '#ffd23d'); Sfx.coin();
       for (let i = 0; i < 8; i++) this.puff(e.x, e.y - 20, e.type.color);
       return false;
     });
     this.units = this.units.filter(u => {
       if (u.hp > 0) return true;
-      for (let i = 0; i < 6; i++) this.puff(u.x, u.y - 20, u.type.color);
+      for (let i = 0; i < 6; i++) this.puff(u.x, u.y - 20, ROLES[u.type.role].color);
       return false;
     });
 
     this.stepParticles(dt);
-
     if (this.keepHp <= 0) this.finish(true);
     else if (this.hp <= 0) this.finish(false);
   },
@@ -284,6 +382,7 @@ const Game = {
   stepParticles(dt) {
     for (const p of this.parts) { p.life -= dt; p.vy += 300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.parts = this.parts.filter(p => p.life > 0);
+    if (this.parts.length > 400) this.parts.splice(0, this.parts.length - 400);
     for (const tx of this.texts) { tx.life -= dt; tx.y -= 30 * dt; }
     this.texts = this.texts.filter(tx => tx.life > 0);
   },
@@ -291,10 +390,14 @@ const Game = {
   finish(won) {
     const d = Save.data;
     this.keepHp = Math.max(0, this.keepHp); this.hp = Math.max(0, this.hp);
-    let drops;
+    let drops, unlocked = [];
     if (won) {
-      drops = 3 + this.stage + (this.stage === d.stage ? 2 : 0);
-      if (this.stage === d.stage) d.stage++;
+      drops = 3 + Math.ceil(this.stage * 0.6) + (this.stage === d.stage ? 2 : 0);
+      if (this.stage === d.stage && d.stage < MAX_LEVEL) {
+        d.stage++;
+        unlocked = TROOPS.filter(t => t.unlock === d.stage);
+        Save.fillSquad();
+      }
       d.best = Math.max(d.best, this.stage);
       Sfx.boom(); setTimeout(() => Sfx.win(), 300);
       for (let i = 0; i < 40; i++) this.puff(KEEP_X + Math.random() * 110, GROUND - Math.random() * 230, Math.random() < 0.5 ? '#ff3b5c' : '#ff4fd8');
@@ -304,22 +407,23 @@ const Game = {
     }
     d.drops += drops;
     Save.store();
-    this.result = { won, drops };
+    this.result = { won, drops, unlocked, newWorld: won && unlocked.length && (d.stage - 1) % 10 === 0 };
   },
 
   // ---------- rendering ----------
   render(g) {
-    Draw.background(g, this.t);
-    if (this.state !== 'battle') { this.renderMenuScene(g); return; }
-    Draw.keep(g, this.keepHp, this.keepMax, this.t);
-    Draw.bastion(g, this.hp, this.maxHp, this.aim, this.power, this.reload / this.reloadTime, this.t);
+    const level = this.state === 'battle' ? this.stage : (this.previewLevel || Save.data.stage);
+    const wi = worldIndex(level);
+    Draw.background(g, this.t, wi);
+    if (this.state !== 'battle') { this.renderMenuScene(g, wi); return; }
+    Draw.keep(g, this.keepHp, this.keepMax, this.t, wi);
+    Draw.bastion(g, this.hp, this.maxHp, this.aim, this.power, this.reload / this.reloadTime, this.t, wi);
 
-    // trajectory preview while charging
     if (this.charging && this.reload >= this.reloadTime) {
       const speed = 260 + this.power * 560;
       let x = BALLISTA.x + Math.cos(this.aim) * 30, y = BALLISTA.y + Math.sin(this.aim) * 30;
       let vx = Math.cos(this.aim) * speed, vy = Math.sin(this.aim) * speed;
-      g.fillStyle = 'rgba(56,246,255,0.6)';
+      g.fillStyle = Draw.alpha(WORLDS[wi].orb, 0.75);
       for (let i = 0; i < 22 && y < GROUND; i++) {
         for (let k = 0; k < 4; k++) { vy += 420 * 0.02; x += vx * 0.02; y += vy * 0.02; }
         g.beginPath(); g.arc(x, y, 2.4, 0, Math.PI * 2); g.fill();
@@ -328,51 +432,47 @@ const Game = {
 
     const all = [...this.units, ...this.enemies].sort((a, b) => a.x - b.x);
     for (const f of all) {
-      if (f.side > 0) Draw.hero(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, CHAR_SCALE, this.t);
-      else {
-        Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
-        if (this.freezeT > 0) { g.fillStyle = 'rgba(120,230,255,0.25)'; g.beginPath(); g.arc(f.x, f.y - 20 * (f.type.size || 1), 18 * (f.type.size || 1), 0, Math.PI * 2); g.fill(); }
-      }
-      const sz = f.type.size || f.type.big || 1;
-      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 70 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#38f6ff' : '#ff3b5c');
+      if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
+      else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
+      const sz = this.sizeOf(f);
+      if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }
+      if (f.stunT > 0) { g.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = this.t * 6 + i * 2.1; g.beginPath(); g.arc(f.x + Math.cos(a) * 10, f.y - 64 * sz + Math.sin(a) * 3, 2, 0, Math.PI * 2); g.fill(); } }
+      if (f.wardT > 0) { g.strokeStyle = 'rgba(216,107,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y - 26 * sz, 22 * sz, 0, Math.PI * 2); g.stroke(); }
+      if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 72 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#3ba8ff' : '#ff3b5c');
     }
 
-    for (const s of this.shots) {
-      if (s.kind === 'bolt') Draw.bolt(g, s);
-      else if (s.kind === 'arrow') Draw.arrow(g, s, this.t);
-      else Draw.gloomfire(g, s, this.t);
-    }
+    for (const s of this.shots) Draw.shot(g, s, this.t, wi);
 
     for (const p of this.parts) { g.globalAlpha = Math.max(0, p.life / 0.6); g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4); }
     g.globalAlpha = 1;
     g.font = 'bold 14px Trebuchet MS'; g.textAlign = 'center';
     for (const tx of this.texts) { g.globalAlpha = Math.min(1, tx.life * 2); g.fillStyle = tx.color; g.fillText(tx.s, tx.x, tx.y); }
     g.globalAlpha = 1;
+    Draw.overlay(g, this.t, wi);
 
-    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#38f6ff', `Rampart ${Math.ceil(this.hp)} / ${this.maxHp}`);
-    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#ff3b5c', `Glitch Hive ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
+    Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#3ba8ff', `Castle ${Math.ceil(this.hp)} / ${this.maxHp}`);
+    Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#ff3b5c', `Enemy base ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
 
     if (this.result) {
-      g.fillStyle = 'rgba(5,2,12,' + Math.min(0.55, this.resultT) + ')'; g.fillRect(0, 0, W, H);
-      g.fillStyle = '#e6feff'; g.textAlign = 'center';
-      g.font = 'bold 54px Trebuchet MS';
-      g.fillText(this.result.won ? 'Glitch Hive destroyed!' : 'The Rampart fell...', W / 2, 220);
+      g.fillStyle = 'rgba(5,2,12,' + Math.min(0.6, this.resultT) + ')'; g.fillRect(0, 0, W, H);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center';
+      g.font = 'bold 50px Trebuchet MS';
+      g.fillText(this.result.won ? 'Enemy base destroyed!' : 'Your castle fell...', W / 2, 200);
       g.font = 'bold 24px Trebuchet MS';
-      g.fillText(`+${this.result.drops} cores`, W / 2, 265);
-      if (this.resultT > 1.2) { g.font = '18px Trebuchet MS'; g.fillText('Click to visit the workshop', W / 2, 310); }
+      g.fillText(`+${this.result.drops} cores`, W / 2, 245);
+      let y = 285;
+      if (this.result.newWorld) { g.fillStyle = '#ffd23d'; g.fillText('New world: ' + worldOf(Save.data.stage).name, W / 2, y); y += 32; }
+      for (const t of this.result.unlocked) { g.fillStyle = ROLES[t.role].color; g.fillText(`New troop: ${t.name} (${ROLES[t.role].name})`, W / 2, y); y += 30; }
+      if (this.resultT > 1.2) { g.fillStyle = '#ffffff'; g.font = '18px Trebuchet MS'; g.fillText('Click to continue', W / 2, y + 10); }
     }
   },
 
-  renderMenuScene(g) {
-    Draw.keep(g, 1, 1, this.t);
-    Draw.bastion(g, 1, 1, -0.3 + Math.sin(this.t) * 0.15, 0, 1, this.t);
-    for (let i = 0; i < 4; i++) {
-      const x = 170 + ((this.t * 40 + i * 70) % 300);
-      Draw.hero(g, x, GROUND, UNIT_TYPES[i], this.t * 9 + i, 0, 0, CHAR_SCALE, this.t);
-    }
-    for (let i = 0; i < 3; i++) {
-      const x = 800 - ((this.t * 35 + i * 90) % 280);
-      Draw.foe(g, x, GROUND, Object.values(ENEMY_TYPES)[i], this.t * 9 + i, 0, 0, this.t);
-    }
+  renderMenuScene(g, wi) {
+    Draw.keep(g, 1, 1, this.t, wi);
+    Draw.bastion(g, 1, 1, -0.3 + Math.sin(this.t) * 0.15, 0, 1, this.t, wi);
+    const troops = TROOPS.filter(t => t.w === wi), foes = ENEMIES.filter(e => e.w === wi && e.tier !== 'boss');
+    troops.forEach((ty, i) => Draw.troop(g, 170 + ((this.t * 40 + i * 90) % 300), GROUND, ty, this.t * 9 + i, 0, 0, this.t));
+    foes.forEach((ty, i) => Draw.foe(g, 800 - ((this.t * 35 + i * 100) % 280), GROUND, ty, this.t * 9 + i, 0, 0, this.t));
+    Draw.overlay(g, this.t, wi);
   },
 };

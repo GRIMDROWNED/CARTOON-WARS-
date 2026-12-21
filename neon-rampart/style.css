@@ -36,22 +36,26 @@ button.small { font-size: 14px; margin: 6px; border-color: #ff4fd8; box-shadow: 
 .res.gold b { color: #ffd23d; }
 .res.mana b { color: #38f6ff; }
 #speedBtn { margin-left: auto; }
+#topbar { font-size: 15px; }
 
 #bottombar {
   position: absolute; left: 8px; right: 8px; bottom: 6px; display: flex;
   justify-content: space-between; align-items: flex-end;
 }
-#unitBtns, #spellBtns { display: flex; gap: 6px; }
+#unitBtns, #spellBtns { display: flex; gap: 4px; }
 .ubtn {
-  width: 84px; height: 76px; padding: 2px; position: relative; overflow: hidden;
+  width: 64px; height: 70px; padding: 2px; position: relative; overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
   font-size: 12px; line-height: 1.1;
 }
-.ubtn canvas { width: 40px; height: 40px; border-radius: 4px; }
+.ubtn canvas { width: 36px; height: 36px; border-radius: 4px; }
+.ubtn .nm { font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 60px; }
 .ubtn .cost { font-size: 13px; color: #ffd23d; }
 .ubtn .key { position: absolute; top: 1px; left: 4px; font-size: 11px; opacity: .6; }
 .ubtn .cd { position: absolute; left: 0; bottom: 0; width: 100%; background: rgba(0,0,0,.5); pointer-events: none; }
-.sbtn { width: 78px; height: 60px; font-size: 12px; position: relative; overflow: hidden; }
+.sbtn { width: 66px; height: 60px; font-size: 11px; position: relative; overflow: hidden; padding: 2px; }
+.sbtn .key { position: absolute; top: 1px; left: 4px; font-size: 11px; opacity: .6; }
+.sbtn .cd { position: absolute; left: 0; bottom: 0; width: 100%; background: rgba(0,0,0,.45); }
 .sbtn.ink { border-color: #ff4fd8; box-shadow: 0 0 8px rgba(255,79,216,.55); text-shadow: 0 0 6px rgba(255,79,216,.8); }
 
 .panel {
@@ -81,3 +85,21 @@ button.small { font-size: 14px; margin: 6px; border-color: #ff4fd8; box-shadow: 
 .item .lvl { opacity: .6; }
 .item button { font-size: 13px; white-space: nowrap; }
 select { background: #0b0618; color: #e6feff; border: 1px solid #38f6ff; border-radius: 4px; margin-right: 6px; }
+
+.panel { inset: 14px 40px; }
+.tabs { display: flex; gap: 6px; justify-content: center; align-items: center; margin: 6px 0 4px; }
+.tab { font-size: 15px; padding: 3px 18px; opacity: .6; }
+.tab.on { opacity: 1; }
+#levelSel { margin-left: 12px; font-size: 14px; padding: 3px; }
+.balance { display: flex; gap: 6px; justify-content: center; margin: 2px 0 6px; flex-wrap: wrap; }
+.role { color: #0b0618; font-size: 11px; font-weight: bold; border-radius: 6px; padding: 1px 6px; display: inline-block; text-shadow: none; }
+.worldRow { display: flex; gap: 6px; align-items: stretch; margin-bottom: 6px; }
+.wname { width: 110px; text-align: left; font-weight: bold; font-size: 14px; display: flex; flex-direction: column; justify-content: center; }
+.wname small { color: #9aa; font-weight: normal; font-size: 11px; }
+.tcard { flex: 1; display: flex; gap: 6px; align-items: center; text-align: left; padding: 3px 6px; font-weight: normal; text-shadow: none; border-width: 2px; opacity: .55; }
+.tcard.in { opacity: 1; background: rgba(40,60,100,.9); box-shadow: 0 0 10px rgba(255,255,255,.35); }
+.tcard.locked { opacity: .35; cursor: default; }
+.tcard canvas { width: 44px; height: 44px; border-radius: 6px; flex: none; }
+.tinfo { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.tinfo small { font-size: 11px; color: #c8dcff; }
+.tinfo .role { align-self: flex-start; }
