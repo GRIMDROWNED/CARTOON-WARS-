@@ -19,13 +19,13 @@ const UNIT_TYPES = [
     color: '#b78cff', weapon: 'hammer', move: 'stomp', big: 1.5 },
 ];
 
-// Enemies: the Glitch Swarm (red corrupted stick figures).
+// Enemies: the Glitch Swarm, neon monsters that fight with claws, jaws and acid.
 const ENEMY_TYPES = {
-  blot:    { name: 'Glitchling', hp: 40,   dmg: 8,  range: 16,  atk: 0.9, speed: 50, reward: 7,  color: '#ff3b5c', weapon: 'claws', move: 'scuttle', from: 1 },
-  horn:    { name: 'Crusher',    hp: 115,  dmg: 15, range: 22,  atk: 1.2, speed: 36, reward: 16, color: '#ff7a2f', weapon: 'gauntlets', move: 'march', from: 2, size: 1.2 },
-  spitter: { name: 'Hex Drone',  hp: 50,   dmg: 10, range: 165, atk: 1.6, speed: 38, reward: 14, color: '#ff4fd8', weapon: 'orb', move: 'float', from: 3, ranged: true },
-  hulk:    { name: 'Wrecker',    hp: 420,  dmg: 32, range: 30,  atk: 1.8, speed: 22, reward: 45, color: '#ff2a2a', weapon: 'saw', move: 'stomp', from: 4, size: 1.6 },
-  boss:    { name: 'Glitch Overlord', hp: 1600, dmg: 55, range: 36, atk: 2.0, speed: 18, reward: 200, color: '#ff1f6b', weapon: 'scythes', move: 'float', from: 99, size: 2.2, boss: true },
+  blot:    { name: 'Skitterling', hp: 40,   dmg: 8,  range: 16,  atk: 0.9, speed: 50, reward: 7,  color: '#ff3b5c', look: 'skitter', move: 'scuttle', from: 1, size: 1.15 },
+  horn:    { name: 'Mauler',      hp: 115,  dmg: 15, range: 22,  atk: 1.2, speed: 36, reward: 16, color: '#ff7a2f', look: 'mauler', move: 'march', from: 2, size: 1.2 },
+  spitter: { name: 'Spore Eye',   hp: 50,   dmg: 10, range: 165, atk: 1.6, speed: 38, reward: 14, color: '#ff4fd8', look: 'eye', move: 'float', from: 3, ranged: true },
+  hulk:    { name: 'Behemoth',    hp: 420,  dmg: 32, range: 30,  atk: 1.8, speed: 22, reward: 45, color: '#ff2a2a', look: 'behemoth', move: 'stomp', from: 4, size: 1.6 },
+  boss:    { name: 'The Overmaw', hp: 1600, dmg: 55, range: 36, atk: 2.0, speed: 18, reward: 200, color: '#ff1f6b', look: 'maw', move: 'float', from: 99, size: 2.2, boss: true },
 };
 
 // Speed multiplier over a stride; each averages about 1 so balance is unchanged.

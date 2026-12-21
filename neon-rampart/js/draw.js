@@ -260,47 +260,6 @@ function weaponArm(g, k, ty, col, t) {
       if (st > 0.85) { g.beginPath(); g.ellipse(ex, 0, 18, 4, 0, 0, Math.PI * 2); g.strokeStyle = hexA(col, 0.6); g.lineWidth = 2; g.stroke(); }
       break;
     }
-    case 'claws': { // twin slashing claws
-      const [hx, hy] = arm(lerp(-0.6, 0.5, st), 11);
-      for (let i = -1; i <= 1; i++) blade(hx, hy, lerp(-0.6, 0.6, st) + i * 0.3, 8, '#ffd0da', 1.4);
-      break;
-    }
-    case 'gauntlets': { // oversized spiked fists, punch forward
-      const reach = lerp(9, 18, st);
-      const [hx, hy] = arm(lerp(-0.3, 0.05, st), reach);
-      g.beginPath(); g.arc(hx + 3, hy, 6, 0, Math.PI * 2); g.fillStyle = '#1a0a08'; g.fill(); neon(g, col, 2);
-      for (let i = 0; i < 3; i++) { const a = -0.8 + i * 0.8; g.beginPath(); g.moveTo(hx + 3 + Math.cos(a) * 6, hy + Math.sin(a) * 6); g.lineTo(hx + 3 + Math.cos(a) * 11, hy + Math.sin(a) * 11); neon(g, '#ffe0c0', 1.2); }
-      break;
-    }
-    case 'orb': { // hovering caster channels a hex orb
-      const [hx, hy] = arm(lerp(-1.0, -0.2, st), 12);
-      const r = 4 + Math.sin(t * 8) * 1 + st * 2;
-      g.fillStyle = hexA(col, 0.3); g.beginPath(); g.arc(hx + 5, hy - 4, r * 2, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#ffe0f8'; g.beginPath(); g.arc(hx + 5, hy - 4, r, 0, Math.PI * 2); g.fill();
-      break;
-    }
-    case 'saw': { // spinning saw blade on a pole
-      const [hx, hy] = arm(lerp(-0.8, 0.3, st), 12);
-      const ang = lerp(-0.9, 0.4, st);
-      blade(hx, hy, ang, 16, '#ffb0a0', 2);
-      const ex = hx + Math.cos(ang) * 20, ey = hy + Math.sin(ang) * 20;
-      g.save(); g.translate(ex, ey); g.rotate(t * 20);
-      g.beginPath(); for (let i = 0; i < 16; i++) { const r = i % 2 ? 7 : 10, a = i / 16 * Math.PI * 2; g.lineTo(Math.cos(a) * r, Math.sin(a) * r); } g.closePath();
-      g.fillStyle = '#1a0608'; g.fill(); neon(g, col, 1.6);
-      g.restore();
-      break;
-    }
-    case 'scythes': { // twin energy scythes
-      for (let j = 0; j < 2; j++) {
-        const s2 = j ? Math.max(0, st - 0.2) : st;
-        const [hx, hy] = arm(lerp(-1.8, 0.6, s2) + j * 0.3, 13);
-        const ang = lerp(-1.6, 0.4, s2) + j * 0.3;
-        blade(hx, hy, ang, 16, '#ffd0e0', 1.8);
-        const ex = hx + Math.cos(ang) * 16, ey = hy + Math.sin(ang) * 16;
-        g.beginPath(); g.arc(ex - 8, ey + 2, 10, -1.2, 0.6); neon(g, col, 2);
-      }
-      break;
-    }
   }
 }
 
@@ -319,14 +278,7 @@ function fighter(g, x, y, ty, phase, atk, flash, t, facing, scale) {
     g.fillStyle = hexA(ty.color, 0.35 + 0.2 * Math.sin(t * 20));
     g.beginPath(); g.moveTo(-5, fy + 1); g.lineTo(5, fy + 1); g.lineTo(0, fy + 9 + Math.sin(t * 25) * 2); g.closePath(); g.fill();
   }
-  const headStyle = ty.boss ? 'eye' : (facing > 0 ? 'visor' : (ty.move === 'float' ? 'eye' : 'eyes'));
-  drawStick(g, k, col, headStyle);
-  if (ty.boss || ty.weapon === 'gauntlets' || ty.weapon === 'saw') { // horns/spikes for the heavier glitches
-    const [hx, hy] = k.head;
-    g.beginPath(); seg(g, [[hx - 4, hy - 6], [hx - 7, hy - 14]]); seg(g, [[hx + 3, hy - 6], [hx + 5, hy - 14]]);
-    if (ty.boss) { seg(g, [[hx - 1, hy - 7], [hx - 1, hy - 17]]); }
-    neon(g, col, 1.8);
-  }
+  drawStick(g, k, col, 'visor');
   if (ty.weapon === 'whip' || ty.move === 'glide') { // scarf trailing behind
     const [nx, ny] = k.neck;
     g.beginPath(); g.moveTo(nx, ny); g.quadraticCurveTo(nx - 10, ny + Math.sin(t * 10) * 3, nx - 18, ny + 2 + Math.sin(t * 12) * 4);
@@ -339,8 +291,138 @@ function fighter(g, x, y, ty, phase, atk, flash, t, facing, scale) {
 Draw.hero = (g, x, y, ty, phase, atk, flash, scale = CHAR_SCALE, t = performance.now() / 1000) =>
   fighter(g, x, y, ty, phase, atk, flash, t, 1, scale * (ty.big || 1));
 
-Draw.foe = (g, x, y, ty, phase, atk, flash, t) =>
-  fighter(g, x, y, ty, phase, atk, flash, t, -1, CHAR_SCALE * (ty.size || 1));
+// ---------- monsters (the Glitch Swarm) ----------
+// Each monster is drawn facing right with feet at (0,0); Draw.foe flips them to face left.
+// Bodies are dark with a hot neon outline so they read clearly against the cyan heroes.
+function body(g, col, flash, draw, w = 2.2) {
+  g.beginPath(); draw();
+  g.fillStyle = flash ? '#ffffff' : '#14040c'; g.fill();
+  neon(g, flash ? '#ffffff' : col, w);
+}
+function glowEye(g, x, y, r, col) {
+  g.fillStyle = hexA(col, 0.35); g.beginPath(); g.arc(x, y, r * 2.2, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#fff6b0'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+}
+function teeth(g, x0, y0, x1, y1, n, len, up) {
+  g.fillStyle = '#ffe9f0';
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n, x = lerp(x0, x1, f), y = lerp(y0, y1, f), w = Math.abs(x1 - x0) / n * 0.45;
+    g.beginPath(); g.moveTo(x - w, y); g.lineTo(x, y + (up ? -len : len)); g.lineTo(x + w, y); g.fill();
+  }
+}
+
+const MONSTERS = {
+  // six-legged bug that skitters low and snaps its mandibles
+  skitter(g, ty, p, st, fl, t) {
+    const col = ty.color, hop = Math.abs(Math.sin(p * 2)) * 2;
+    for (let side = 0; side < 2; side++) for (let i = 0; i < 3; i++) {
+      const sw = Math.sin(p * 2 + i * 2.1 + side * Math.PI) * 4;
+      const hx = -6 + i * 6, hy = -9 - hop;
+      g.beginPath(); seg(g, [[hx, hy], [hx - 4 + sw + (side ? 2 : 0), hy - 7], [hx - 6 + sw * 1.4 + (side ? 2 : 0), 0]]);
+      neon(g, fl ? '#fff' : col, 1.5);
+    }
+    body(g, col, fl, () => g.ellipse(-2, -11 - hop, 12, 7, -0.1, 0, Math.PI * 2));
+    // back spikes
+    g.beginPath(); for (let i = 0; i < 3; i++) seg(g, [[-10 + i * 6, -16 - hop], [-12 + i * 6, -23 - hop]]); neon(g, fl ? '#fff' : col, 1.4);
+    body(g, col, fl, () => g.arc(11, -11 - hop, 6, 0, Math.PI * 2));
+    const open = 0.25 + st * 0.6;
+    g.beginPath(); seg(g, [[15, -13 - hop], [21, -13 - hop - open * 6], [24, -10 - hop]]);
+    seg(g, [[15, -9 - hop], [21, -9 - hop + open * 6], [24, -11 - hop]]); neon(g, '#ffe9f0', 1.6);
+    glowEye(g, 12, -13 - hop, 1.6, col); glowEye(g, 15, -12 - hop, 1.3, col); glowEye(g, 10, -10 - hop, 1.1, col);
+  },
+  // hunched brute that knuckle-walks and hammers down with a huge fist
+  mauler(g, ty, p, st, fl, t) {
+    const col = ty.color, s = Math.sin(p);
+    g.beginPath(); seg(g, [[-8, -14], [-10 + s * 4, -6], [-8 + s * 5, 0]]); seg(g, [[-2, -14], [-1 - s * 4, -6], [0 - s * 5, 0]]);
+    neon(g, fl ? '#fff' : col, 2.6);
+    body(g, col, fl, () => { g.moveTo(-14, -14); g.quadraticCurveTo(-16, -40, 4, -38); g.quadraticCurveTo(18, -34, 14, -20); g.quadraticCurveTo(4, -10, -14, -14); });
+    // shoulder spikes
+    g.beginPath(); seg(g, [[-6, -36], [-10, -46]]); seg(g, [[0, -38], [0, -48]]); seg(g, [[6, -36], [10, -45]]); neon(g, fl ? '#fff' : col, 1.6);
+    // low head with horns and a jaw
+    body(g, col, fl, () => g.ellipse(16, -24, 7, 6, 0, 0, Math.PI * 2));
+    g.beginPath(); g.moveTo(14, -29); g.quadraticCurveTo(12, -38, 20, -38); neon(g, '#ffe9f0', 1.6);
+    glowEye(g, 19, -26, 1.8, col);
+    teeth(g, 14, -20, 23, -20, 3, 3, true);
+    // giant arm: raised back, then slammed down in front
+    // knuckle-walks with the fist low in front; rears it up overhead to smash
+    const ang = 0.9 - st * 2.7 + Math.sin(p) * 0.12;
+    const sx = 6, sy = -30, ex = sx + Math.cos(ang) * 14, ey = sy + Math.sin(ang) * 14;
+    const hx = ex + Math.cos(ang + 0.5) * 12, hy = ey + Math.sin(ang + 0.5) * 12;
+    g.beginPath(); seg(g, [[sx, sy], [ex, ey], [hx, hy]]); neon(g, fl ? '#fff' : col, 3.4);
+    body(g, col, fl, () => g.arc(hx, hy, 6.5, 0, Math.PI * 2));
+  },
+  // floating eyeball with dangling tentacles; spits acid
+  eye(g, ty, p, st, fl, t) {
+    const col = ty.color, y0 = -34 + Math.sin(p * 0.4) * 4;
+    for (let i = 0; i < 5; i++) {
+      const x = -8 + i * 4;
+      g.beginPath(); g.moveTo(x, y0 + 8);
+      for (let k = 1; k <= 5; k++) g.lineTo(x + Math.sin(t * 4 + i + k * 0.9) * 3, y0 + 8 + k * 4);
+      neon(g, fl ? '#fff' : col, 1.3);
+    }
+    body(g, col, fl, () => g.arc(0, y0, 12, 0, Math.PI * 2));
+    // spiky crest
+    g.beginPath(); for (let i = 0; i < 5; i++) { const a = -2.6 + i * 0.4; seg(g, [[Math.cos(a) * 12, y0 + Math.sin(a) * 12], [Math.cos(a) * 18, y0 + Math.sin(a) * 18]]); }
+    neon(g, fl ? '#fff' : col, 1.4);
+    // big eye that widens when it spits
+    const r = 6 + st * 2;
+    g.fillStyle = '#ffe9f0'; g.beginPath(); g.ellipse(3, y0, r, r * (0.75 + st * 0.25), 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = col; g.beginPath(); g.ellipse(5, y0, 2.6, 4.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#14040c'; g.beginPath(); g.ellipse(5.5, y0, 1, 3, 0, 0, Math.PI * 2); g.fill();
+    if (st > 0.3) { g.fillStyle = hexA('#b6ff3a', st * 0.6); g.beginPath(); g.arc(13, y0 + 4, 4 + st * 3, 0, Math.PI * 2); g.fill(); }
+  },
+  // armored four-legged beast with glowing tusks that rams forward
+  behemoth(g, ty, p, st, fl, t) {
+    const col = ty.color, s = Math.sin(p * 0.6), lunge = st * 7;
+    const leg = (x, ph) => { g.beginPath(); seg(g, [[x, -14], [x + ph * 3, -6], [x + ph * 4, 0 - Math.max(0, ph) * 3]]); neon(g, fl ? '#fff' : col, 3); };
+    leg(-14, -s); leg(6, s);
+    g.save(); g.translate(lunge * 0.5, 0);
+    body(g, col, fl, () => { g.moveTo(-22, -16); g.quadraticCurveTo(-24, -40, -2, -38); g.quadraticCurveTo(16, -36, 18, -22); g.lineTo(14, -12); g.lineTo(-18, -12); g.closePath(); });
+    // armor plates and back spikes
+    g.beginPath(); seg(g, [[-10, -38], [-6, -24]]); seg(g, [[2, -37], [4, -24]]); g.strokeStyle = hexA(col, 0.5); g.lineWidth = 1.2; g.stroke();
+    g.beginPath(); for (let i = 0; i < 4; i++) seg(g, [[-18 + i * 8, -36 - (i % 2)], [-20 + i * 8, -45 - (i % 2) * 2]]); neon(g, fl ? '#fff' : col, 1.6);
+    g.restore();
+    leg(-8, s); leg(12, -s);
+    // head with tusks, lowered for the charge
+    g.save(); g.translate(18 + lunge, -22 + st * 4);
+    body(g, col, fl, () => { g.moveTo(-4, -8); g.lineTo(10, -6); g.lineTo(14, 2); g.lineTo(2, 8); g.lineTo(-4, 6); g.closePath(); });
+    g.beginPath(); g.moveTo(10, 2); g.quadraticCurveTo(20, 2, 22, -8); g.moveTo(6, 5); g.quadraticCurveTo(14, 10, 18, 2); neon(g, '#ffe9f0', 2);
+    g.beginPath(); seg(g, [[4, -7], [6, -15]]); neon(g, '#ffe9f0', 2);
+    glowEye(g, 6, -2, 1.8, col);
+    g.restore();
+  },
+  // boss: a floating maw ringed with teeth, crowned with spikes, trailing tentacles
+  maw(g, ty, p, st, fl, t) {
+    const col = ty.color, y0 = -36 + Math.sin(p * 0.4) * 3;
+    for (let i = 0; i < 6; i++) {
+      const x = -12 + i * 5;
+      g.beginPath(); g.moveTo(x, y0 + 12);
+      for (let k = 1; k <= 6; k++) g.lineTo(x + Math.sin(t * 3 + i * 1.3 + k * 0.8) * 4, y0 + 12 + k * 3.6);
+      neon(g, fl ? '#fff' : col, 1.6);
+    }
+    body(g, col, fl, () => g.arc(0, y0, 16, 0, Math.PI * 2), 2.6);
+    g.beginPath(); for (let i = 0; i < 7; i++) { const a = -2.9 + i * 0.3; seg(g, [[Math.cos(a) * 16, y0 + Math.sin(a) * 16], [Math.cos(a) * (24 + (i % 2) * 5), y0 + Math.sin(a) * (24 + (i % 2) * 5)]]); }
+    neon(g, fl ? '#fff' : '#ffd23d', 1.8);
+    // mouth opens wide on bite
+    const open = 2 + st * 9;
+    g.fillStyle = '#05000a'; g.beginPath(); g.ellipse(6, y0 + 5, 9, open, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(6, y0 + 5, 9, open, 0, 0, Math.PI * 2); neon(g, fl ? '#fff' : col, 1.2);
+    teeth(g, -2, y0 + 5 - open + 1, 14, y0 + 5 - open + 1, 5, 3 + st * 2, false);
+    teeth(g, -2, y0 + 5 + open - 1, 14, y0 + 5 + open - 1, 5, 3 + st * 2, true);
+    // one big eye above the mouth, plus small ones
+    g.fillStyle = '#ffe9f0'; g.beginPath(); g.ellipse(4, y0 - 7, 6, 4, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = col; g.beginPath(); g.arc(6, y0 - 7, 2.6, 0, Math.PI * 2); g.fill();
+    glowEye(g, -8, y0 - 4, 1.3, col); glowEye(g, -6, y0 + 3, 1.1, col);
+  },
+};
+
+Draw.foe = (g, x, y, ty, phase, atk, flash, t) => {
+  const s = CHAR_SCALE * (ty.size || 1);
+  g.save(); g.translate(x, y); g.scale(-s, s);
+  g.fillStyle = hexA(ty.color, 0.2); g.beginPath(); g.ellipse(0, 0, 16, 3.5, 0, 0, Math.PI * 2); g.fill();
+  MONSTERS[ty.look](g, ty, phase, Math.sin(atk * Math.PI), flash > 0, t);
+  g.restore();
+};
 
 // ---------- projectiles ----------
 Draw.bolt = (g, s) => { // plasma orb from the pulse cannon, with a tail
@@ -354,11 +436,12 @@ Draw.arrow = (g, s) => { // rail slug: short bright streak
   const sp = Math.hypot(s.vx, s.vy) || 1;
   g.beginPath(); g.moveTo(s.x - s.vx / sp * 16, s.y - s.vy / sp * 16); g.lineTo(s.x, s.y); neon(g, '#ffd23d', 2);
 };
-Draw.gloomfire = (g, s, t) => { // hex orb from drones
-  g.fillStyle = hexA('#ff4fd8', 0.3); g.beginPath(); g.arc(s.x, s.y, 9, 0, Math.PI * 2); g.fill();
-  g.save(); g.translate(s.x, s.y); g.rotate(t * 6);
-  g.beginPath(); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.lineTo(Math.cos(a) * 5, Math.sin(a) * 5); } g.closePath();
-  g.fillStyle = '#ffe0f8'; g.fill(); neon(g, '#ff4fd8', 1.4);
+Draw.gloomfire = (g, s, t) => { // acid glob spat by Spore Eyes
+  g.fillStyle = 'rgba(182,255,58,0.3)'; g.beginPath(); g.arc(s.x, s.y, 8, 0, Math.PI * 2); g.fill();
+  const ang = Math.atan2(s.vy, s.vx);
+  g.save(); g.translate(s.x, s.y); g.rotate(ang);
+  g.fillStyle = '#d8ff7a'; g.beginPath(); g.ellipse(0, 0, 6, 4, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(182,255,58,0.6)'; g.beginPath(); g.arc(-7, 0, 2.5, 0, Math.PI * 2); g.arc(-11, 1, 1.5, 0, Math.PI * 2); g.fill();
   g.restore();
 };
 

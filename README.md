@@ -17,7 +17,7 @@ Progress saves automatically in your browser.
   - **Arc Lasher** hover-skates and lashes an electric whip from mid range.
   - **Rail Gunner** jogs up, kneels and fires a rail rifle from long range.
   - **Pulse Titan** stomps forward with a shield and a ground-pounding hammer.
-- **Enemies (the Glitch Swarm):** skittering Glitchlings, Crushers with spiked gauntlets, floating Hex Drones, saw-wielding Wreckers, and the Glitch Overlord boss every 5th stage.
+- **Enemies (the Glitch Swarm):** neon monsters that fight with claws, jaws and acid: six-legged Skitterlings, knuckle-walking Maulers, floating Spore Eyes that spit acid, charging tusked Behemoths, and The Overmaw boss every 5th stage.
 - **Abilities:** spend energy on Orbital Strike, Stasis Field and Nano Repair (keys Q, W, E) once unlocked in the workshop.
 - **Win:** destroy the Glitch Hive on the right.
 - **Workshop:** spend cores between stages on cannon damage, split shots, piercing, reload, Rampart HP, income, energy and unit software.

@@ -149,7 +149,7 @@ const Game = {
     if (this.keepHp < this.keepMax * 0.5) this.spawnT *= 0.75;
     if (s % 5 === 0 && !this.bossSpawned && this.keepHp < this.keepMax * 0.7) {
       this.bossSpawned = true; this.spawnEnemy('boss');
-      this.text(KEEP_X - 40, 160, 'The Glitch Overlord arrives!', '#ff4fd8');
+      this.text(KEEP_X - 40, 160, 'The Overmaw rises!', '#ff1f6b');
     }
   },
 
