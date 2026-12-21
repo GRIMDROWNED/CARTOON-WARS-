@@ -13,7 +13,7 @@
   <!-- In-battle HUD -->
   <div id="hud" class="hidden">
     <div id="topbar">
-      <span id="waveLabel">Stage 1</span>
+      <span id="waveLabel">Level 1</span>
       <span class="res gold">Credits <b id="goldTxt">0</b></span>
       <span class="res mana">Energy <b id="manaTxt">0</b></span>
       <button id="speedBtn" title="Game speed (F)">1x</button>
@@ -28,37 +28,47 @@
   <!-- Menus -->
   <div id="menu" class="panel">
     <h1>Neon Rampart</h1>
-    <p class="tag">Hold the tower. Charge the cannon. Send in the runners.</p>
+    <p class="tag">Hold the tower. Charge the cannon. Lead your squad across six worlds.</p>
     <button id="playBtn" class="big">Play</button>
     <button id="resetBtn" class="small">Reset save</button>
     <div class="help">
-      <p><b>Aim:</b> press and hold on the battlefield, release to fire the pulse cannon. Hold longer for more power.</p>
-      <p><b>Units:</b> spend credits on the buttons at the bottom (keys 1 to 4).</p>
+      <p><b>Aim:</b> press and hold on the battlefield, release to fire the cannon. Hold longer for more power.</p>
+      <p><b>Troops:</b> pick a squad of up to 10, then spend credits to send them in (keys 1 to 0).</p>
       <p><b>Abilities:</b> spend energy (keys Q, W, E).</p>
-      <p>Destroy the Glitch Hive on the right before the Swarm breaks your Rampart.</p>
+      <p>Destroy the enemy base on the right. Every 10 levels you reach a new world with new troops and monsters.</p>
     </div>
   </div>
 
   <div id="shop" class="panel hidden">
     <h2 id="shopTitle">Workshop</h2>
     <div class="shopHead">
+      <span id="levelInfo"></span>
       <span>Cores: <b id="dropsTxt">0</b></span>
-      <button id="nextBtn" class="big">Next stage</button>
-      <button id="menuBtn" class="small">Main menu</button>
+      <button id="nextBtn" class="big">Play</button>
+      <button id="menuBtn" class="small">Menu</button>
     </div>
+    <div class="tabs">
+      <button id="tabSquad" class="tab on">Squad <span id="squadCount"></span></button>
+      <button id="tabShop" class="tab">Upgrades</button>
+      <select id="levelSel" title="Replay a cleared level"></select>
+    </div>
+    <div id="squadList" class="hidden"></div>
     <div id="shopList"></div>
   </div>
 
   <div id="pausePanel" class="panel hidden">
     <h2>Paused</h2>
     <button id="resumeBtn" class="big">Resume</button>
-    <button id="quitBtn" class="small">Retreat to workshop</button>
+    <button id="quitBtn" class="small">Retreat</button>
   </div>
 </div>
 
 <script src="js/audio.js"></script>
 <script src="js/data.js"></script>
 <script src="js/draw.js"></script>
+<script src="js/art/worlds.js"></script>
+<script src="js/art/troops.js"></script>
+<script src="js/art/monsters.js"></script>
 <script src="js/game.js"></script>
 <script src="js/ui.js"></script>
 </body>
