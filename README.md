@@ -12,8 +12,8 @@ Progress saves automatically in your browser.
 ## How to play
 
 - **Aim the ballista:** press and hold on the battlefield, drag to aim, release to fire. Hold longer for more power. (Keyboard: arrow keys aim, hold and release Space.)
-- **Send units:** spend gold on the Scribble Squad buttons (keys 1 to 4): Scribbler, Ruler Lancer, Eraser Slinger, Clip Golem. More unlock as you clear stages.
+- **Send units:** spend gold on the Sunhold Guard buttons (keys 1 to 4): Squire, Pikeman, Archer, Stone Golem. More unlock as you clear stages.
 - **Cast spells:** spend ink on Ink Rain, Chill and Mend (keys Q, W, E) once unlocked in the workshop.
-- **Win:** topple the Smudge Keep on the right. Every 5th stage the Grand Smear boss shows up.
+- **Win:** topple the goblins' Gloomfort on the right. Every 5th stage the Gloom King shows up.
 - **Workshop:** spend ink drops between stages on ballista damage, multishot, piercing, reload, wall HP, income, ink and unit training.
 - P or Esc pauses, F toggles 2x speed, M mutes.

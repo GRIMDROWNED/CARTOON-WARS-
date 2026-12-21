@@ -23,7 +23,7 @@
   const unitBtns = UNIT_TYPES.map((ty, i) => {
     const b = document.createElement('button'); b.className = 'ubtn';
     const ic = document.createElement('canvas'); ic.width = 40; ic.height = 40;
-    const ig = ic.getContext('2d'); Draw.stick(ig, 20, 38, ty, 0.6, 0.3, 0, ty.big ? 0.5 : 0.75);
+    const ig = ic.getContext('2d'); Draw.hero(ig, 20, 39, ty, 0.6, 0, 0, ty.big ? 0.5 : 0.72);
     b.innerHTML = `<span class="key">${i + 1}</span>`;
     b.appendChild(ic);
     b.insertAdjacentHTML('beforeend', `<span>${ty.name}</span><span class="cost">${ty.cost}g</span><div class="cd"></div>`);

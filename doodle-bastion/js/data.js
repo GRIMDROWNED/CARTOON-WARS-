@@ -5,25 +5,25 @@ const BASTION_X = 110;   // front edge of the player's castle
 const KEEP_X = 850;      // front edge of the enemy castle
 const BALLISTA = { x: 72, y: 222 };
 
-// Player units: the Scribble Squad (blue-ink stick folk).
+// Player units: the Sunhold Guard (chibi knights).
 const UNIT_TYPES = [
-  { id: 'scribbler', name: 'Scribbler', cost: 30,  cd: 1.2, hp: 60,  dmg: 10, range: 18,  atk: 0.8, speed: 46, unlock: 1,
-    color: '#3b5fd0', weapon: 'pencil' },
-  { id: 'lancer',    name: 'Ruler Lancer', cost: 60, cd: 2.5, hp: 85, dmg: 15, range: 40, atk: 1.0, speed: 40, unlock: 2,
-    color: '#2a9d8f', weapon: 'ruler' },
-  { id: 'slinger',   name: 'Eraser Slinger', cost: 85, cd: 3.5, hp: 45, dmg: 13, range: 190, atk: 1.5, speed: 38, unlock: 3,
-    color: '#e07a1f', weapon: 'sling', ranged: true },
-  { id: 'golem',     name: 'Clip Golem', cost: 170, cd: 8, hp: 340, dmg: 32, range: 26, atk: 1.7, speed: 24, unlock: 5,
-    color: '#7a7a8c', weapon: 'fists', big: 1.6 },
+  { id: 'scribbler', name: 'Squire', cost: 30,  cd: 1.2, hp: 60,  dmg: 10, range: 18,  atk: 0.8, speed: 46, unlock: 1,
+    color: '#2f6fd6', weapon: 'sword' },
+  { id: 'lancer',    name: 'Pikeman', cost: 60, cd: 2.5, hp: 85, dmg: 15, range: 40, atk: 1.0, speed: 40, unlock: 2,
+    color: '#3f9f6a', weapon: 'pike' },
+  { id: 'slinger',   name: 'Archer', cost: 85, cd: 3.5, hp: 45, dmg: 13, range: 190, atk: 1.5, speed: 38, unlock: 3,
+    color: '#e0862f', weapon: 'bow', ranged: true },
+  { id: 'golem',     name: 'Stone Golem', cost: 170, cd: 8, hp: 340, dmg: 32, range: 26, atk: 1.7, speed: 24, unlock: 5,
+    color: '#9aa5b5', weapon: 'golem', big: 1.6 },
 ];
 
-// Enemies: the Smudge Horde (purple ink blots with horns).
+// Enemies: the Gloom Goblins.
 const ENEMY_TYPES = {
-  blot:    { name: 'Blotling',  hp: 40,   dmg: 8,  range: 16,  atk: 0.9, speed: 50, reward: 7,  color: '#7b3fa0', from: 1 },
-  horn:    { name: 'Hornhead',  hp: 115,  dmg: 15, range: 22,  atk: 1.2, speed: 36, reward: 16, color: '#a0336e', from: 2, size: 1.15 },
-  spitter: { name: 'Spitter',   hp: 50,   dmg: 10, range: 165, atk: 1.6, speed: 38, reward: 14, color: '#4f8a3a', from: 3, ranged: true },
-  hulk:    { name: 'Smear Hulk', hp: 420, dmg: 32, range: 28,  atk: 1.8, speed: 22, reward: 45, color: '#3d2c5c', from: 4, size: 1.7 },
-  boss:    { name: 'Grand Smear', hp: 1600, dmg: 55, range: 34, atk: 2.0, speed: 18, reward: 200, color: '#1f1030', from: 99, size: 2.4, boss: true },
+  blot:    { name: 'Gobbo',  hp: 40,   dmg: 8,  range: 16,  atk: 0.9, speed: 50, reward: 7,  color: '#7a5a3a', skin: '#8fc65a', look: 'gobbo', from: 1 },
+  horn:    { name: 'Brute',  hp: 115,  dmg: 15, range: 22,  atk: 1.2, speed: 36, reward: 16, color: '#8b3a3a', skin: '#6fae4a', look: 'brute', from: 2, size: 1.2 },
+  spitter: { name: 'Hex Shaman',   hp: 50,   dmg: 10, range: 165, atk: 1.6, speed: 38, reward: 14, color: '#6a3f9a', skin: '#9bcf6a', look: 'shaman', from: 3, ranged: true },
+  hulk:    { name: 'Bog Troll', hp: 420, dmg: 32, range: 28,  atk: 1.8, speed: 22, reward: 45, color: '#5a4a3a', skin: '#7f9fae', look: 'troll', from: 4, size: 1.7 },
+  boss:    { name: 'Gloom King', hp: 1600, dmg: 55, range: 34, atk: 2.0, speed: 18, reward: 200, color: '#3a2d4a', skin: '#5f9a45', look: 'king', from: 99, size: 2.4, boss: true },
 };
 
 const SPELLS = [
