@@ -5,6 +5,7 @@ const SPRITES = {};
     const d = SPRITE_DATA[id], ent = { d, img: {}, white: {}, ready: 0, need: 3 };
     const names = ['idle', 'move', 'attack'];
     (d.run || []).forEach((_, i) => names.push('run' + i));
+    (d.atk || []).forEach((_, i) => names.push('atk' + i));
     ent.need = names.length;
     for (const p of names) {
       const im = new Image();
@@ -28,13 +29,19 @@ const spriteOf = ty => { const s = SPRITES[ty.id]; return s && s.ready === s.nee
 const HOVER = { lancer: true };
 
 const drawCodeTroop = Draw.troop;
-Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = true) => {
+Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = true, windup = 0, fighting = false) => {
   const sp = spriteOf(ty);
   if (!sp) return drawCodeTroop(g, x, y, ty, phase, atk, flash, t, scale);
   let pose = atk > 0.35 ? 'attack' : moving ? 'move' : 'idle';
   let P = sp.d.poses[pose], frame = pose;
-  const run = sp.d.run;
-  if (pose === 'move' && run) { // multi-frame run cycle
+  const run = sp.d.run, af = sp.d.atk;
+  if (af && (atk > 0 || windup > 0 || (fighting && !moving))) { // multi-frame attack: wind-up, strike, follow-through
+    const half = af.length / 2;
+    const i = atk > 0 ? Math.min(af.length - 1, half + Math.floor((1 - atk) * half))
+      : windup > 0 ? Math.min(half - 1, Math.floor(windup * half)) : 0;
+    pose = 'attack'; frame = 'atk' + i; P = af[i];
+  }
+  if (pose === 'move' && run && frame === 'move') { // multi-frame run cycle
     const i = Math.floor(Math.abs(phase) * 1.4) % run.length;
     frame = 'run' + i; P = run[i];
   }
@@ -44,7 +51,7 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
   if (hover) dy = -3 + Math.sin(t * 4 + phase) * 2;
   else if (pose === 'move' && !run) { dy = -Math.abs(Math.sin(phase)) * 2.5; lean = Math.sin(phase) * 0.03; }
   else if (pose === 'idle') { sy = 1 + Math.sin(t * 3 + phase) * 0.015; sx = 2 - sy; }
-  if (pose === 'attack') dx = atk * 3;
+  if (pose === 'attack' && !af) dx = atk * 3;
 
   g.save(); g.translate(x + dx, y);
   // ground shadow
