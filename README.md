@@ -11,7 +11,8 @@ Progress saves automatically in your browser.
 
 ## How to play
 
-- **Fire the cannon:** press and hold on the battlefield, drag to aim, then release to fire. Holding longer gives more power. On a keyboard, the arrow keys aim, and you hold and release Space to fire.
+- **Fire the cannon:** press and hold on the battlefield, drag to aim, then release to fire. Holding longer gives more power. On a keyboard, the up and down arrows aim, and you hold and release Space to fire.
+- **Scroll the battlefield:** the field gets wider every level. Use the left and right arrows (or A and D), rest the mouse at a screen edge, use the mouse wheel, or click and drag the minimap at the top.
 - **Pick a squad:** before each battle, choose up to 10 unlocked troops on the Squad tab. Balance their roles: Damage, Defense, Control, Ranged and Support.
 - **Send troops:** spend credits on the squad buttons at the bottom (keys 1 to 0).
 - **Abilities:** once you unlock them in Upgrades, spend energy on Sky Barrage, Time Snare and Restore (keys Q, W, E).

@@ -47,13 +47,35 @@ function rnd(i) { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x -
 
 // ---------- world dispatch (static backgrounds are cached per world) ----------
 const bgCache = {};
-Draw.background = (g, t, wi = 0) => {
-  const art = WORLD_ART[wi];
+// Painted backgrounds (optional, per world). Drawn so the image's walking line sits on GROUND.
+const BG_IMAGES = { 0: { src: 'img/bg/greenvale.jpg', groundY: 800, skyY: 460, fill: '#915b3a' } };
+for (const k in BG_IMAGES) { const b = BG_IMAGES[k]; b.img = new Image(); b.img.onload = () => { b.ready = true; }; b.img.src = b.src; }
+
+// Tile a strip of an image across the screen, mirroring every other copy so the seams always match.
+function tileMirrored(g, img, sy, sh, dy, dh, offset) {
+  const tw = img.width * dh / sh;
+  const first = Math.floor(offset / tw);
+  for (let i = first; i * tw - offset < W; i++) {
+    const x = Math.round(i * tw - offset);
+    if (i % 2 === 0) g.drawImage(img, 0, sy, img.width, sh, x, dy, Math.ceil(tw) + 1, dh);
+    else { g.save(); g.translate(x + tw, dy); g.scale(-1, 1); g.drawImage(img, 0, sy, img.width, sh, 0, 0, Math.ceil(tw) + 1, dh); g.restore(); }
+  }
+}
+
+Draw.background = (g, t, wi = 0, cam = 0) => {
+  const art = WORLD_ART[wi], b = BG_IMAGES[wi];
+  if (b && b.ready) {
+    const k = H / b.img.height, dy = GROUND - b.groundY * k;
+    g.fillStyle = b.fill; g.fillRect(0, 0, W, H);
+    tileMirrored(g, b.img, 0, b.skyY, dy, b.skyY * k, cam * 0.5);                                   // sky drifts slower
+    tileMirrored(g, b.img, b.skyY, b.img.height - b.skyY, dy + b.skyY * k, (b.img.height - b.skyY) * k, cam);
+    return;
+  }
   if (!bgCache[wi]) {
     const c = document.createElement('canvas'); c.width = W; c.height = H;
     art.bg(c.getContext('2d')); bgCache[wi] = c;
   }
-  g.drawImage(bgCache[wi], 0, 0);
+  tileMirrored(g, bgCache[wi], 0, H, 0, H, cam);
   if (art.anim) art.anim(g, t);
 };
 Draw.overlay = (g, t, wi = 0) => { const a = WORLD_ART[wi]; if (a.overlay) a.overlay(g, t); };
