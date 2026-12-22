@@ -6,6 +6,7 @@ const SPRITES = {};
     const names = ['idle', 'move', 'attack'];
     (d.run || []).forEach((_, i) => names.push('run' + i));
     (d.atk || []).forEach((_, i) => names.push('atk' + i));
+    (d.idle || []).forEach((_, i) => names.push('idle' + i));
     ent.need = names.length;
     for (const p of names) {
       const im = new Image();
@@ -41,6 +42,10 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
       : windup > 0 ? Math.min(half - 1, Math.floor(windup * half)) : 0;
     pose = 'attack'; frame = 'atk' + i; P = af[i];
   }
+  if (pose === 'idle' && sp.d.idle) { // multi-frame idle loop
+    const i = Math.floor(t * 6 + Math.abs(phase)) % sp.d.idle.length;
+    frame = 'idle' + i; P = sp.d.idle[i];
+  }
   if (pose === 'move' && run && frame === 'move') { // multi-frame run cycle
     const i = Math.floor(Math.abs(phase) * (sp.d.runRate || 1.4)) % run.length;
     frame = 'run' + i; P = run[i];
@@ -50,7 +55,7 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
   let dy = 0, lean = 0, sx = 1, sy = 1, dx = 0;
   if (hover) dy = -3 + Math.sin(t * 4 + phase) * 2;
   else if (pose === 'move' && !run) { dy = -Math.abs(Math.sin(phase)) * 2.5; lean = Math.sin(phase) * 0.03; }
-  else if (pose === 'idle') { sy = 1 + Math.sin(t * 3 + phase) * 0.015; sx = 2 - sy; }
+  else if (pose === 'idle' && !sp.d.idle) { sy = 1 + Math.sin(t * 3 + phase) * 0.015; sx = 2 - sy; }
   if (pose === 'attack' && !af) dx = atk * 3;
 
   g.save(); g.translate(x + dx, y);
@@ -87,3 +92,4 @@ Draw.healBeams = (g, u, target, t) => {
   for (let i = 0; i < 3; i++) { const a = (t * 1.5 + i / 3) % 1; g.globalAlpha = 1 - a; g.fillText('+', tx - 10 + i * 9, ty - a * 24); }
   g.restore();
 };
+

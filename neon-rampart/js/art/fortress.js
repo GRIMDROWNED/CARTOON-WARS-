@@ -98,3 +98,10 @@ Draw.keep = (g, hp, maxHp, t, wi = 0) => {
   if (dmg > 0.8) crack([[0.5, 0.3], [0.56, 0.36], [0.5, 0.41]]);
   g.restore();
 };
+
+// Painted monsters (stored facing left, toward the player) use the same frame logic as troops.
+const drawCodeFoe = Draw.foe;
+Draw.foe = (g, x, y, ty, phase, atk, flash, t, moving = true, windup = 0, fighting = false) => {
+  if (!spriteOf(ty)) return drawCodeFoe(g, x, y, ty, phase, atk, flash, t);
+  Draw.troop(g, x, y, ty, phase, atk, flash, t, CHAR_SCALE * (ty.size || 1), moving, windup, fighting);
+};
