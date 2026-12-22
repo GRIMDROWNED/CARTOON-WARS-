@@ -250,7 +250,7 @@ const Game = {
     const globalSlow = side < 0 && this.freezeT > 0 ? 0.45 : 1;
     for (const u of list) {
       u.flash -= dt; u.slowT -= dt; u.stunT -= dt; u.wardT -= dt; u.healFx = (u.healFx || 0) - dt;
-      u.moving = false;
+      u.moving = false; u.fighting = false;
       if (u.swing > 0) u.swing = Math.max(0, u.swing - dt * 3);
       if (u.stunT > 0) continue;
       const slow = globalSlow * (u.slowT > 0 ? u.slowF : 1);
@@ -271,6 +271,7 @@ const Game = {
       }
 
       if (target) {
+        u.fighting = true;
         if (u.atkT <= 0) {
           u.atkT = ty.atk; u.swing = 1;
           const ranged = side > 0 ? ty.proj : ty.ranged;
@@ -438,7 +439,7 @@ const Game = {
     const all = [...this.units, ...this.enemies].sort((a, b) => a.x - b.x);
     for (const u of this.units) if (u.healFx > 0 && u.healTgt && u.healTgt.hp > 0 && Draw.healBeams) Draw.healBeams(g, u, u.healTgt, this.t);
     for (const f of all) {
-      if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, CHAR_SCALE, f.moving);
+      if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, CHAR_SCALE, f.moving, f.fighting && f.atkT > 0 && f.atkT < 0.3 ? 1 - f.atkT / 0.3 : 0, f.fighting);
       else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
       const sz = this.sizeOf(f);
       if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }
