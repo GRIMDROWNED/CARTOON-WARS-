@@ -42,7 +42,7 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
     pose = 'attack'; frame = 'atk' + i; P = af[i];
   }
   if (pose === 'move' && run && frame === 'move') { // multi-frame run cycle
-    const i = Math.floor(Math.abs(phase) * 1.4) % run.length;
+    const i = Math.floor(Math.abs(phase) * (sp.d.runRate || 1.4)) % run.length;
     frame = 'run' + i; P = run[i];
   }
   const k = sp.d.k * (scale / CHAR_SCALE);
