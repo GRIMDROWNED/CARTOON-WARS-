@@ -34,13 +34,13 @@ const ROLES = {
 // ward (armor bonus given to allies for 3s), proj (projectile kind for ranged), big (size), move (gait).
 const TROOPS = [
   // Greenvale
-  { id: 'swordsman',  w: 0, unlock: 1,  name: 'Swordsman',      role: 'dmg', cost: 30,  cd: 1.2, hp: 60,   dmg: 11,  range: 20,  atk: 0.8, speed: 46, move: 'jog' },
-  { id: 'shield',     w: 0, unlock: 5,  name: 'Shieldbearer',   role: 'def', cost: 45,  cd: 2.5, hp: 150,  dmg: 5,   range: 18,  atk: 1.2, speed: 36, move: 'march', armor: 0.3 },
-  { id: 'archer',     w: 0, unlock: 9,  name: 'Archer',         role: 'rng', cost: 65,  cd: 3,   hp: 40,   dmg: 12,  range: 190, atk: 1.5, speed: 40, move: 'jog', proj: 'arrow' },
+  { id: 'swordsman',  w: 0, unlock: 1,  name: 'Hatchet Recruit', role: 'dmg', cost: 30,  cd: 1.2, hp: 60,   dmg: 11,  range: 20,  atk: 0.8, speed: 46, move: 'jog' },
+  { id: 'shield',     w: 0, unlock: 5,  name: 'Barrel Knight',   role: 'def', cost: 45,  cd: 2.5, hp: 150,  dmg: 5,   range: 18,  atk: 1.2, speed: 36, move: 'march', armor: 0.3 },
+  { id: 'archer',     w: 0, unlock: 9,  name: 'Pebble Catapult', role: 'rng', cost: 65,  cd: 3,   hp: 40,   dmg: 10,  range: 190, atk: 1.6, speed: 34, move: 'march', proj: 'stone', splash: 36 },
   // Neon Frontier
-  { id: 'lancer',     w: 1, unlock: 11, name: 'Pulse Lancer',   role: 'ctl', cost: 70,  cd: 3,   hp: 110,  dmg: 16,  range: 44,  atk: 1.1, speed: 42, move: 'glide', knock: 24 },
-  { id: 'medic',      w: 1, unlock: 15, name: 'Nanomedic',      role: 'sup', cost: 90,  cd: 5,   hp: 70,   dmg: 5,   range: 20,  atk: 1.2, speed: 40, move: 'jog', heal: 16, healRange: 100 },
-  { id: 'sniper',     w: 1, unlock: 19, name: 'Rail Sniper',    role: 'rng', cost: 115, cd: 5,   hp: 50,   dmg: 34,  range: 280, atk: 2.4, speed: 36, move: 'jog', proj: 'rail', pierce: 3 },
+  { id: 'lancer',     w: 1, unlock: 11, name: 'Hover Lancer',   role: 'ctl', cost: 70,  cd: 3,   hp: 110,  dmg: 16,  range: 44,  atk: 1.1, speed: 42, move: 'glide', knock: 24 },
+  { id: 'medic',      w: 1, unlock: 15, name: 'Drone Medic',    role: 'sup', cost: 90,  cd: 5,   hp: 70,   dmg: 5,   range: 20,  atk: 1.2, speed: 40, move: 'jog', heal: 16, healRange: 100 },
+  { id: 'sniper',     w: 1, unlock: 19, name: 'Rail Strider',   role: 'rng', cost: 115, cd: 5,   hp: 50,   dmg: 34,  range: 280, atk: 2.4, speed: 36, move: 'jog', proj: 'rail', pierce: 3 },
   // Blossom Wilds
   { id: 'thorn',      w: 2, unlock: 21, name: 'Thornguard',     role: 'def', cost: 110, cd: 4,   hp: 330,  dmg: 14,  range: 20,  atk: 1.2, speed: 32, move: 'march', armor: 0.35, thorns: 0.35 },
   { id: 'witch',      w: 2, unlock: 25, name: 'Spore Witch',    role: 'ctl', cost: 120, cd: 5,   hp: 80,   dmg: 12,  range: 130, atk: 1.6, speed: 38, move: 'glide', proj: 'spore', splash: 55, slow: [0.5, 2.5] },

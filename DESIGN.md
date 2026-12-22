@@ -17,12 +17,12 @@ There are six worlds with 10 levels each. The art gets more detailed in each wor
 
 ## Troops (18): you unlock 3 per world, at its 1st, 5th and 9th level
 
-Every troop is a stick figure. Their gear gets more detailed in each world.
+Troops come in many body types (foot soldiers, riders, vehicles, mechs, casters and crews). Painted sprites live in `neon-rampart/img/troops/`; troops without a sprite yet use code-drawn art.
 
 | World | Lvl 1 | Lvl 5 | Lvl 9 |
 |-------|-------|-------|-------|
-| Greenvale | Swordsman (Damage) | Shieldbearer (Defense) | Archer (Ranged) |
-| Neon Frontier | Pulse Lancer (Control: knockback) | Nanomedic (Support: heals) | Rail Sniper (Ranged: piercing) |
+| Greenvale | Hatchet Recruit (Damage) | Barrel Knight (Defense) | Pebble Catapult (Ranged: splash) |
+| Neon Frontier | Hover Lancer (Control: knockback) | Drone Medic (Support: heals) | Rail Strider (Ranged: piercing) |
 | Blossom Wilds | Thornguard (Defense: reflects damage) | Spore Witch (Control: slowing splash) | Wild Berserker (Damage: fast) |
 | Sunken Marsh | Bolt Warden (Ranged: piercing) | Lantern Priest (Support: big heals) | Mire Paladin (Defense: heavy armor) |
 | Forge Abyss | Blast Gunner (Ranged: splash) | Flame Monk (Control: stun) | Iron Colossus (Defense: giant tank) |

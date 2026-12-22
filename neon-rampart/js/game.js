@@ -238,6 +238,7 @@ const Game = {
     const heal = ty.heal * this.unitScale();
     if (best) {
       best.hp = Math.min(best.maxHp, best.hp + heal);
+      u.healFx = 0.45; u.healTgt = best;
       this.text(best.x, best.y - 66 * this.sizeOf(best), '+' + Math.round(heal), '#7dff6a');
       this.puff(best.x, best.y - 30, '#9dffb0', 3);
     }
@@ -248,7 +249,8 @@ const Game = {
   stepFighters(list, foes, dt, side) {
     const globalSlow = side < 0 && this.freezeT > 0 ? 0.45 : 1;
     for (const u of list) {
-      u.flash -= dt; u.slowT -= dt; u.stunT -= dt; u.wardT -= dt;
+      u.flash -= dt; u.slowT -= dt; u.stunT -= dt; u.wardT -= dt; u.healFx = (u.healFx || 0) - dt;
+      u.moving = false;
       if (u.swing > 0) u.swing = Math.max(0, u.swing - dt * 3);
       if (u.stunT > 0) continue;
       const slow = globalSlow * (u.slowT > 0 ? u.slowF : 1);
@@ -278,6 +280,7 @@ const Game = {
         }
       } else {
         u.x += side * ty.speed * dt * slow * moveFactor(ty.move, u.phase);
+        u.moving = true;
         u.phase += dt * 9 * slow;
       }
     }
@@ -290,8 +293,10 @@ const Game = {
     const speed = flat ? 620 : 260;
     const dx = tx - u.x, T = Math.max(flat ? 0.05 : 0.35, Math.abs(dx) / speed);
     const grav = flat ? 60 : 500;
-    this.shots.push({ kind, x: u.x, y: u.y - 30 * this.sizeOf(u), vx: dx / T,
-      vy: (ty2 - (u.y - 30 * this.sizeOf(u))) / T - 0.5 * grav * T, dmg: u.dmg, pierce: u.type.pierce || 1,
+    const sd = side > 0 && typeof SPRITES !== 'undefined' && SPRITES[u.type.id] && SPRITES[u.type.id].d.muzzle;
+    const ox = u.x + (sd ? sd[0] : 0), oy = u.y + (sd ? sd[1] : -30 * this.sizeOf(u));
+    this.shots.push({ kind, x: ox, y: oy, vx: (tx - ox) / T,
+      vy: (ty2 - oy) / T - 0.5 * grav * T, dmg: u.dmg, pierce: u.type.pierce || 1,
       hit: new Set(), from: side, g: grav, src: u, splash: u.type.splash });
   },
 
@@ -431,8 +436,9 @@ const Game = {
     }
 
     const all = [...this.units, ...this.enemies].sort((a, b) => a.x - b.x);
+    for (const u of this.units) if (u.healFx > 0 && u.healTgt && u.healTgt.hp > 0 && Draw.healBeams) Draw.healBeams(g, u, u.healTgt, this.t);
     for (const f of all) {
-      if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
+      if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, CHAR_SCALE, f.moving);
       else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
       const sz = this.sizeOf(f);
       if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }

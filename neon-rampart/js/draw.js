@@ -136,6 +136,12 @@ Draw.shot = (g, s, t, wi) => {
       glow(g, 10, 0, 8, '#6ff7ff', 0.4);
       g.restore(); break;
     }
+    case 'stone': {
+      g.save(); g.translate(s.x, s.y); g.rotate(t * 8);
+      poly(g, [[-6, -3], [-2, -7], [4, -6], [7, -1], [5, 5], [-1, 7], [-6, 4]]); solid(g, '#8d8f96', 2);
+      circle(g, -1.5, -2.5, 1.8); fill(g, '#c4c6cc');
+      g.restore(); break;
+    }
     case 'shell': {
       glow(g, s.x, s.y, 12, '#ffb23d', 0.45);
       circle(g, s.x, s.y, 5); solid(g, '#3a3a44', 2);
