@@ -48,7 +48,8 @@ const Game = {
     const up = Save.data.up;
     this.stage = stage;
     this.t = 0;
-    FIELD_W = fieldWidth(stage); KEEP_X = FIELD_W - 110;
+    FIELD_W = fieldWidth(stage); KEEP_X = FIELD_W - 130;
+    applyFort(worldIndex(stage));
     this.camX = 0; this.camV = 0; this.edge = 0;
     this.units = []; this.enemies = []; this.shots = []; this.parts = []; this.texts = [];
     this.squad = Save.data.squad.map(id => TROOP_BY_ID[id]);
@@ -154,7 +155,8 @@ const Game = {
     const speed = 260 + power * 560;
     for (let i = 0; i < count; i++) {
       const a = this.aim + (i - (count - 1) / 2) * 0.06;
-      this.shots.push({ kind: 'bolt', x: BALLISTA.x + Math.cos(a) * 30, y: BALLISTA.y + Math.sin(a) * 30,
+      const m = ballistaMuzzle(a);
+      this.shots.push({ kind: 'bolt', x: m.x, y: m.y,
         vx: Math.cos(a) * speed, vy: Math.sin(a) * speed, dmg: 26 * this.boltMul(), pierce: 1 + up.pierce,
         hit: new Set(), from: 1 });
     }
@@ -437,7 +439,7 @@ const Game = {
   render(g) {
     const level = this.state === 'battle' ? this.stage : (this.previewLevel || Save.data.stage);
     const wi = worldIndex(level);
-    if (this.state !== 'battle') { FIELD_W = W; KEEP_X = 850; this.camX = 0; }
+    if (this.state !== 'battle') { FIELD_W = W; KEEP_X = 830; this.camX = 0; }
     const cam = this.camX || 0;
     Draw.background(g, this.t, wi, cam);
     if (this.state !== 'battle') { this.renderMenuScene(g, wi); return; }
@@ -447,7 +449,7 @@ const Game = {
 
     if (this.charging && this.reload >= this.reloadTime) {
       const speed = 260 + this.power * 560;
-      let x = BALLISTA.x + Math.cos(this.aim) * 30, y = BALLISTA.y + Math.sin(this.aim) * 30;
+      const m0 = ballistaMuzzle(this.aim); let x = m0.x, y = m0.y;
       let vx = Math.cos(this.aim) * speed, vy = Math.sin(this.aim) * speed;
       g.fillStyle = Draw.alpha(WORLDS[wi].orb, 0.75);
       for (let i = 0; i < 22 && y < GROUND; i++) {

@@ -2,11 +2,13 @@
 // See DESIGN.md at the repo root for the progression plan.
 
 const W = 960, H = 540, GROUND = 430;
-const BASTION_X = 110;   // front edge of the player's castle
-let KEEP_X = 850;        // front edge of the enemy base (moves with the field width)
+let BASTION_X = 110;     // front edge of the player's castle (Greenvale's painted castle moves it)
+let KEEP_X = 830;        // front edge of the enemy base (moves with the field width)
 let FIELD_W = W;         // battlefield width; grows every level and the camera scrolls
 const fieldWidth = L => Math.min(2400, Math.round(W + 58 * (L - 1)));
 const BALLISTA = { x: 72, y: 222 };
+// Where a fired bolt starts, for an aim angle. The painted Greenvale ballista replaces this.
+let ballistaMuzzle = a => ({ x: BALLISTA.x + Math.cos(a) * 30, y: BALLISTA.y + Math.sin(a) * 30 });
 const MAX_LEVEL = 60;
 const SQUAD_SIZE = 10;
 

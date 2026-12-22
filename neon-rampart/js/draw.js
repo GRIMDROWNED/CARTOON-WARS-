@@ -130,6 +130,13 @@ Draw.shot = (g, s, t, wi) => {
   const ang = Math.atan2(s.vy, s.vx), sp = Math.hypot(s.vx, s.vy) || 1;
   switch (s.kind) {
     case 'bolt': { // cannon orb with a tail, colored per world
+      if (wi === 0) { // Greenvale ballista bolt
+        g.save(); g.translate(s.x, s.y); g.rotate(ang);
+        g.beginPath(); g.moveTo(-30, 0); g.lineTo(6, 0); stroke(g, 5, '#1a1a24'); g.beginPath(); g.moveTo(-29, 0); g.lineTo(5, 0); stroke(g, 2.6, '#9a5a2e');
+        poly(g, [[4, -5], [16, 0], [4, 5]]); solid(g, '#d0d6e0', 2);
+        poly(g, [[-30, 0], [-36, -6], [-24, 0], [-36, 6]]); solid(g, '#f3ead8', 1.6);
+        g.restore(); break;
+      }
       const c = WORLDS[wi].orb;
       g.beginPath(); g.moveTo(s.x - s.vx / sp * 22, s.y - s.vy / sp * 22); g.lineTo(s.x, s.y); neon(g, c, 3);
       glow(g, s.x, s.y, 12, c, 0.5); circle(g, s.x, s.y, 4.5); fill(g, '#ffffff');
