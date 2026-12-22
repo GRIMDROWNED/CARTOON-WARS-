@@ -48,6 +48,8 @@ const Game = {
     const up = Save.data.up;
     this.stage = stage;
     this.t = 0;
+    FIELD_W = fieldWidth(stage); KEEP_X = FIELD_W - 110;
+    this.camX = 0; this.camV = 0; this.edge = 0;
     this.units = []; this.enemies = []; this.shots = []; this.parts = []; this.texts = [];
     this.squad = Save.data.squad.map(id => TROOP_BY_ID[id]);
     this.gold = 60 * incomeScale(stage); this.mana = 20;
@@ -109,7 +111,7 @@ const Game = {
       }
     } else if (sp.id === 'freeze') {
       this.freezeT = 3 + lvl;
-      for (let j = 0; j < 30; j++) this.puff(500 + Math.random() * 400, 200 + Math.random() * 220, '#8fe8ff');
+      for (let j = 0; j < 30; j++) this.puff(this.camX + 300 + Math.random() * 600, 200 + Math.random() * 220, '#8fe8ff');
     } else if (sp.id === 'mend') {
       const heal = this.maxHp * (0.15 + lvl * 0.05);
       this.hp = Math.min(this.maxHp, this.hp + heal);
@@ -119,6 +121,20 @@ const Game = {
     return true;
   },
 
+  // ---------- camera ----------
+  maxCam() { return Math.max(0, FIELD_W - W); },
+  stepCamera(dt) {
+    const v = this.camV + this.edge;            // keys / drag-free edge scrolling
+    if (v) this.camX += v * 520 * dt;
+    this.camX = Math.max(0, Math.min(this.maxCam(), this.camX));
+  },
+  minimapRect() { return { x: 300, y: 50, w: 360, h: 14 }; },
+  minimapHit(sx, sy) {
+    const m = this.minimapRect();
+    if (this.maxCam() <= 0 || sx < m.x - 4 || sx > m.x + m.w + 4 || sy < m.y - 6 || sy > m.y + m.h + 6) return false;
+    this.camX = Math.max(0, Math.min(this.maxCam(), (sx - m.x) / m.w * FIELD_W - W / 2));
+    return true;
+  },
   aimAt(px, py) {
     this.aim = Math.max(-1.45, Math.min(0.9, Math.atan2(py - BALLISTA.y, px - BALLISTA.x)));
   },
@@ -337,7 +353,7 @@ const Game = {
         else if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
         this.puff(s.x, GROUND, this.world.orb, 2);
       }
-      if (s.x < -50 || s.x > W + 50) s.dead = true;
+      if (s.x < -50 || s.x > FIELD_W + 50) s.dead = true;
     }
     this.shots = this.shots.filter(s => !s.dead);
   },
@@ -359,6 +375,7 @@ const Game = {
     this.unitCd = this.unitCd.map(c => Math.max(0, c - dt));
     this.spellCd = this.spellCd.map(c => Math.max(0, c - dt));
     this.freezeT = Math.max(0, this.freezeT - dt);
+    this.stepCamera(dt / this.speed);
 
     this.director(dt);
     this.stepFighters(this.units, this.enemies, dt, 1);
@@ -420,8 +437,11 @@ const Game = {
   render(g) {
     const level = this.state === 'battle' ? this.stage : (this.previewLevel || Save.data.stage);
     const wi = worldIndex(level);
-    Draw.background(g, this.t, wi);
+    if (this.state !== 'battle') { FIELD_W = W; KEEP_X = 850; this.camX = 0; }
+    const cam = this.camX || 0;
+    Draw.background(g, this.t, wi, cam);
     if (this.state !== 'battle') { this.renderMenuScene(g, wi); return; }
+    g.save(); g.translate(-Math.round(cam), 0);
     Draw.keep(g, this.keepHp, this.keepMax, this.t, wi);
     Draw.bastion(g, this.hp, this.maxHp, this.aim, this.power, this.reload / this.reloadTime, this.t, wi);
 
@@ -455,7 +475,9 @@ const Game = {
     g.font = 'bold 14px Trebuchet MS'; g.textAlign = 'center';
     for (const tx of this.texts) { g.globalAlpha = Math.min(1, tx.life * 2); g.fillStyle = tx.color; g.fillText(tx.s, tx.x, tx.y); }
     g.globalAlpha = 1;
+    g.restore();
     Draw.overlay(g, this.t, wi);
+    this.renderMinimap(g);
 
     Draw.bigBar(g, 10, 48, 200, this.hp / this.maxHp, '#3ba8ff', `Castle ${Math.ceil(this.hp)} / ${this.maxHp}`);
     Draw.bigBar(g, W - 210, 48, 200, this.keepHp / this.keepMax, '#ff3b5c', `Enemy base ${Math.ceil(this.keepHp)} / ${this.keepMax}`);
@@ -472,6 +494,17 @@ const Game = {
       for (const t of this.result.unlocked) { g.fillStyle = ROLES[t.role].color; g.fillText(`New troop: ${t.name} (${ROLES[t.role].name})`, W / 2, y); y += 30; }
       if (this.resultT > 1.2) { g.fillStyle = '#ffffff'; g.font = '18px Trebuchet MS'; g.fillText('Click to continue', W / 2, y + 10); }
     }
+  },
+
+  renderMinimap(g) {
+    if (this.maxCam() <= 0) return;
+    const m = this.minimapRect(), k = m.w / FIELD_W;
+    g.fillStyle = 'rgba(10,14,30,0.55)'; g.beginPath(); g.roundRect(m.x - 4, m.y - 4, m.w + 8, m.h + 8, 6); g.fill();
+    g.fillStyle = 'rgba(59,168,255,0.9)'; g.fillRect(m.x, m.y, 6, m.h);
+    g.fillStyle = 'rgba(255,59,92,0.9)'; g.fillRect(m.x + m.w - 6, m.y, 6, m.h);
+    for (const u of this.units) { g.fillStyle = '#7fe3ff'; g.fillRect(m.x + u.x * k - 1, m.y + 4, 2, m.h - 8); }
+    for (const e of this.enemies) { g.fillStyle = '#ff6b7f'; g.fillRect(m.x + e.x * k - 1, m.y + 4, 2, m.h - 8); }
+    g.strokeStyle = '#ffffff'; g.lineWidth = 2; g.strokeRect(m.x + this.camX * k, m.y - 2, W * k, m.h + 4);
   },
 
   renderMenuScene(g, wi) {

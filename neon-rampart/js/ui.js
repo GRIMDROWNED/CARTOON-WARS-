@@ -184,11 +184,22 @@
       return;
     }
     if (Game.paused) return;
+    const [sx, sy] = toStage(e);
+    if (Game.state === 'battle' && Game.minimapHit(sx, sy)) { mapDrag = true; canvas.setPointerCapture(e.pointerId); return; }
     canvas.setPointerCapture(e.pointerId);
-    Game.beginCharge(...toStage(e));
+    Game.beginCharge(sx + Game.camX, sy);
   });
-  canvas.addEventListener('pointermove', e => { if (Game.charging) Game.aimAt(...toStage(e)); });
-  canvas.addEventListener('pointerup', () => Game.release());
+  let mapDrag = false;
+  canvas.addEventListener('pointermove', e => {
+    const [sx, sy] = toStage(e);
+    if (mapDrag) { Game.minimapHit(sx, Game.minimapRect().y); return; }
+    if (Game.charging) Game.aimAt(sx + Game.camX, sy);
+    // scroll when the pointer rests near the left or right edge
+    Game.edge = Game.state === 'battle' && e.pointerType === 'mouse' ? (sx < 28 ? -1 : sx > W - 28 ? 1 : 0) : 0;
+  });
+  canvas.addEventListener('pointerleave', () => { Game.edge = 0; });
+  canvas.addEventListener('wheel', e => { if (Game.state === 'battle') { Game.camX = Math.max(0, Math.min(Game.maxCam(), Game.camX + (e.deltaX || e.deltaY))); e.preventDefault(); } }, { passive: false });
+  canvas.addEventListener('pointerup', () => { if (mapDrag) { mapDrag = false; return; } Game.release(); });
   canvas.addEventListener('pointercancel', () => { Game.charging = false; Game.power = 0; });
 
   // ---- keyboard ----
@@ -205,9 +216,15 @@
     else if (k === 'm') Sfx.toggle();
     else if (k === 'arrowup') Game.aim = Math.max(-1.45, Game.aim - 0.05);
     else if (k === 'arrowdown') Game.aim = Math.min(0.9, Game.aim + 0.05);
+    else if (k === 'arrowleft' || k === 'a') Game.camV = -1;
+    else if (k === 'arrowright' || k === 'd') Game.camV = 1;
     else if (k === ' ' && !spaceDown) { spaceDown = true; if (!Game.paused && !Game.result) { Game.charging = true; Game.power = 0.15; } e.preventDefault(); }
   });
-  window.addEventListener('keyup', e => { if (e.key === ' ') { spaceDown = false; Game.release(); } });
+  window.addEventListener('keyup', e => {
+    const k = e.key.toLowerCase();
+    if (k === ' ') { spaceDown = false; Game.release(); }
+    if (['arrowleft', 'arrowright', 'a', 'd'].includes(k)) Game.camV = 0;
+  });
 
   // ---- main loop ----
   let last = performance.now();

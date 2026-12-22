@@ -3,7 +3,9 @@
 
 const W = 960, H = 540, GROUND = 430;
 const BASTION_X = 110;   // front edge of the player's castle
-const KEEP_X = 850;      // front edge of the enemy base
+let KEEP_X = 850;        // front edge of the enemy base (moves with the field width)
+let FIELD_W = W;         // battlefield width; grows every level and the camera scrolls
+const fieldWidth = L => Math.min(2400, Math.round(W + 58 * (L - 1)));
 const BALLISTA = { x: 72, y: 222 };
 const MAX_LEVEL = 60;
 const SQUAD_SIZE = 10;
