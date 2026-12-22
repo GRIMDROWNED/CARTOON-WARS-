@@ -24,7 +24,11 @@
     const ig = ic.getContext('2d');
     ig.fillStyle = ['#cfe8ff', '#0b0618', '#fff1f8', '#1e2e30', '#2a1a18', '#1a0f2e'][ty.w]; ig.fillRect(0, 0, size, size);
     const sc = (size / 40) * (ty.big ? 0.72 / ty.big : 0.72);
-    Draw.troop(ig, size / 2 - 2, size - 3, ty, 0.6, 0, 0, 0, sc);
+    const sp = typeof spriteOf === 'function' && spriteOf(ty);
+    if (sp) { // painted sprite: fit the idle pose into the icon
+      const im = sp.img.idle, f = Math.min((size - 4) / im.width, (size - 4) / im.height);
+      ig.drawImage(im, (size - im.width * f) / 2, size - 2 - im.height * f, im.width * f, im.height * f);
+    } else Draw.troop(ig, size / 2 - 2, size - 3, ty, 0.6, 0, 0, 0, sc, false);
     if (locked) { ig.fillStyle = 'rgba(0,0,0,0.75)'; ig.fillRect(0, 0, size, size); }
     return ic;
   }
