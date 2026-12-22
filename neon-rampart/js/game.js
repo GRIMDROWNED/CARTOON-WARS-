@@ -462,7 +462,7 @@ const Game = {
     for (const u of this.units) if (u.healFx > 0 && u.healTgt && u.healTgt.hp > 0 && Draw.healBeams) Draw.healBeams(g, u, u.healTgt, this.t);
     for (const f of all) {
       if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, CHAR_SCALE, f.moving, f.fighting && f.atkT > 0 && f.atkT < 0.3 ? 1 - f.atkT / 0.3 : 0, f.fighting);
-      else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t);
+      else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, f.moving, f.fighting && f.atkT > 0 && f.atkT < 0.3 ? 1 - f.atkT / 0.3 : 0, f.fighting);
       const sz = this.sizeOf(f);
       if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }
       if (f.stunT > 0) { g.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = this.t * 6 + i * 2.1; g.beginPath(); g.arc(f.x + Math.cos(a) * 10, f.y - 64 * sz + Math.sin(a) * 3, 2, 0, Math.PI * 2); g.fill(); } }
