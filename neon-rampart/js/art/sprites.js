@@ -37,9 +37,9 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
   let P = sp.d.poses[pose], frame = pose;
   const run = sp.d.run, af = sp.d.atk;
   if (af && (atk > 0 || windup > 0 || (fighting && !moving))) { // multi-frame attack: wind-up, strike, follow-through
-    const half = af.length / 2;
-    const i = atk > 0 ? Math.min(af.length - 1, half + Math.floor((1 - atk) * half))
-      : windup > 0 ? Math.min(half - 1, Math.floor(windup * half)) : 0;
+    const hit = sp.d.hit || af.length / 2; // frames before this are wind-up, this one lands the blow
+    const i = atk > 0 ? Math.min(af.length - 1, hit + Math.floor((1 - atk) * (af.length - hit)))
+      : windup > 0 ? Math.min(hit - 1, Math.floor(windup * hit)) : 0;
     pose = 'attack'; frame = 'atk' + i; P = af[i];
   }
   if (pose === 'idle' && sp.d.idle) { // multi-frame idle loop
