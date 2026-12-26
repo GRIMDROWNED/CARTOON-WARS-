@@ -110,3 +110,4 @@ select { background: #0b0618; color: #e6feff; border: 1px solid #38f6ff; border-
 #shopList .item { display: flex; align-items: center; gap: 8px; }
 #shopList .item .grow { flex: 1; }
 .upico { width: 40px; height: 40px; flex: none; }
+.panel h1 .logo { width: min(440px, 80%); height: auto; display: block; margin: 0 auto; filter: drop-shadow(0 4px 8px rgba(0,0,0,.45)); }

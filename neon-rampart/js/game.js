@@ -51,7 +51,7 @@ const Game = {
     FIELD_W = fieldWidth(stage); KEEP_X = FIELD_W - 130;
     applyFort(worldIndex(stage));
     this.camX = 0; this.camV = 0; this.edge = 0;
-    this.units = []; this.enemies = []; this.shots = []; this.parts = []; this.texts = [];
+    this.units = []; this.enemies = []; this.shots = []; this.parts = []; this.texts = []; this.fx = [];
     this.squad = Save.data.squad.map(id => TROOP_BY_ID[id]);
     this.gold = 60 * incomeScale(stage); this.mana = 20;
     this.maxMana = 100 + up.ink * 15;
@@ -112,6 +112,7 @@ const Game = {
       }
     } else if (sp.id === 'freeze') {
       this.freezeT = 3 + lvl;
+      for (const e of this.enemies) { const sz = this.sizeOf(e); this.fxAdd('ring', e.x, e.y - 22 * sz, { size: 44 * sz, life: 0.45, grow: 0.8 }); }
       for (let j = 0; j < 30; j++) this.puff(this.camX + 300 + Math.random() * 600, 200 + Math.random() * 220, '#8fe8ff');
     } else if (sp.id === 'mend') {
       const heal = this.maxHp * (0.15 + lvl * 0.05);
@@ -167,6 +168,11 @@ const Game = {
   // ---------- effects ----------
   puff(x, y, color, n = 1) {
     for (let i = 0; i < n; i++) this.parts.push({ x, y, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120, life: 0.6, color });
+  },
+  // painted one-shot effects (drawn by Draw.fx; worlds without art skip them)
+  fxAdd(name, x, y, o = {}) {
+    if (!this.fx || this.fx.length > 90) return;
+    this.fx.push({ name, x, y, t: 0, life: o.life || 0.3, size: o.size || 24, vx: o.vx || 0, vy: o.vy || 0, g: o.g || 0, rot: o.rot || 0, vr: o.vr || 0, grow: o.grow || 0 });
   },
   text(x, y, s, color = '#ffffff') { if (this.texts.length < 60) this.texts.push({ x, y, s, color, life: 0.9 }); },
 
@@ -224,6 +230,7 @@ const Game = {
   damage(target, amount, toEnemy, attacker) {
     let a = amount * (1 - (target.type.armor || 0)) * (target.wardT > 0 ? 0.7 : 1);
     target.hp -= a; target.flash = 0.08;
+    if (attacker) { const sz = this.sizeOf(target); this.fxAdd('star', target.x + (toEnemy ? -8 : 8) * sz, target.y - 26 * sz, { size: 16 + 6 * Math.random(), life: 0.15, rot: Math.random() * 6 }); }
     if (attacker && target.type.thorns && attacker.hp > 0) { attacker.hp -= a * target.type.thorns; attacker.flash = 0.08; }
     this.text(target.x + (Math.random() - 0.5) * 10, target.y - 62 * this.sizeOf(target), Math.round(a), toEnemy ? '#ffd23d' : '#ff8fa0');
     Sfx.hit();
@@ -257,6 +264,7 @@ const Game = {
     if (best) {
       best.hp = Math.min(best.maxHp, best.hp + heal);
       u.healFx = 0.45; u.healTgt = best;
+      this.fxAdd('sparkle', best.x, best.y - 50 * this.sizeOf(best), { size: 22, life: 0.6, vy: -30 });
       this.text(best.x, best.y - 66 * this.sizeOf(best), '+' + Math.round(heal), '#7dff6a');
       this.puff(best.x, best.y - 30, '#9dffb0', 3);
     }
@@ -320,7 +328,7 @@ const Game = {
   },
 
   hitCastle(side, dmg) {
-    if (side > 0) { this.keepHp -= dmg; this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#ffd23d'); }
+    if (side > 0) { this.keepHp -= dmg; this.fxAdd('crystal', KEEP_X + 30 + Math.random() * 60, GROUND - 120 - Math.random() * 60, { size: 14, life: 0.9, vx: -40 - Math.random() * 80, vy: -150, g: 520, vr: 9 }); this.text(KEEP_X + 40, GROUND - 150, Math.round(dmg), '#ffd23d'); }
     else { this.hp -= dmg; this.text(60, GROUND - 150, Math.round(dmg), '#ff8fa0'); }
     Sfx.hit();
   },
@@ -342,6 +350,7 @@ const Game = {
           this.damage(f, s.dmg, toEnemy, null);
           if (s.src) this.applyEffects(s.src, f);
           this.puff(s.x, s.y, toEnemy ? '#ff3b5c' : '#38f6ff', 3);
+          this.fxAdd('star', s.x, s.y, { size: s.kind === 'bolt' ? 26 : 18, life: 0.16, rot: Math.random() * 6 });
           if (--s.pierce <= 0) { s.dead = true; break; }
         }
       }
@@ -352,7 +361,7 @@ const Game = {
       if (!toEnemy && s.x < BASTION_X && s.y > GROUND - 200) { this.hitCastle(-1, s.dmg); s.dead = true; continue; }
       if (s.y >= GROUND + 4) {
         if (s.splash) { this.hitArea(s.x, s.splash, s.dmg, toEnemy, s.src); this.burst(s); s.dead = true; }
-        else if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; } else s.dead = true;
+        else if (s.kind === 'bolt') { s.y = GROUND + 4; s.stuck = 1.2; this.fxAdd('dust', s.x, GROUND - 4, { size: 30, life: 0.5, vy: -12 }); } else s.dead = true;
         this.puff(s.x, GROUND, this.world.orb, 2);
       }
       if (s.x < -50 || s.x > FIELD_W + 50) s.dead = true;
@@ -362,6 +371,7 @@ const Game = {
   burst(s) {
     const c = s.kind === 'spore' ? '#c6ff5a' : '#ffb23d';
     for (let i = 0; i < 10; i++) this.puff(s.x, s.y, c);
+    this.fxAdd('boom', s.x, Math.min(s.y, GROUND - 14), { size: (s.splash || 36) * 1.3, life: 0.32, grow: 0.5 });
   },
 
   update(dt) {
@@ -405,6 +415,8 @@ const Game = {
   },
 
   stepParticles(dt) {
+    for (const e of this.fx) { e.t += dt; e.vy += e.g * dt; e.x += e.vx * dt; e.y += e.vy * dt; e.rot += e.vr * dt; }
+    this.fx = this.fx.filter(e => e.t < e.life);
     for (const p of this.parts) { p.life -= dt; p.vy += 300 * dt; p.x += p.vx * dt; p.y += p.vy * dt; }
     this.parts = this.parts.filter(p => p.life > 0);
     if (this.parts.length > 400) this.parts.splice(0, this.parts.length - 400);
@@ -464,13 +476,15 @@ const Game = {
       if (f.side > 0) Draw.troop(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, CHAR_SCALE, f.moving, f.fighting && f.atkT > 0 && f.atkT < 0.3 ? 1 - f.atkT / 0.3 : 0, f.fighting);
       else Draw.foe(g, f.x, f.y, f.type, f.phase, f.swing, f.flash, this.t, f.moving, f.fighting && f.atkT > 0 && f.atkT < 0.3 ? 1 - f.atkT / 0.3 : 0, f.fighting);
       const sz = this.sizeOf(f);
-      if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }
+      if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0) && Draw.frozen && Draw.frozen(g, f.x, f.y - 22 * sz, 36 * sz, this.t, wi)) { /* painted ring */ }
+      else if (f.side < 0 && (this.freezeT > 0 || f.slowT > 0)) { g.fillStyle = 'rgba(120,230,255,0.22)'; g.beginPath(); g.arc(f.x, f.y - 20 * sz, 18 * sz, 0, Math.PI * 2); g.fill(); }
       if (f.stunT > 0) { g.fillStyle = '#ffe14d'; for (let i = 0; i < 3; i++) { const a = this.t * 6 + i * 2.1; g.beginPath(); g.arc(f.x + Math.cos(a) * 10, f.y - 64 * sz + Math.sin(a) * 3, 2, 0, Math.PI * 2); g.fill(); } }
       if (f.wardT > 0) { g.strokeStyle = 'rgba(216,107,255,0.5)'; g.lineWidth = 2; g.beginPath(); g.arc(f.x, f.y - 26 * sz, 22 * sz, 0, Math.PI * 2); g.stroke(); }
       if (f.hp < f.maxHp) Draw.hpBar(g, f.x, f.y - 72 * sz, 28 * Math.sqrt(sz), f.hp / f.maxHp, f.side > 0 ? '#3ba8ff' : '#ff3b5c');
     }
 
     for (const s of this.shots) Draw.shot(g, s, this.t, wi);
+    if (Draw.fx) Draw.fx(g, this.fx, wi);
 
     for (const p of this.parts) { g.globalAlpha = Math.max(0, p.life / 0.6); g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4); }
     g.globalAlpha = 1;
