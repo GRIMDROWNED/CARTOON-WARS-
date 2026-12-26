@@ -52,7 +52,7 @@
   const spellBtns = SPELLS.map((sp, i) => {
     const b = document.createElement('button'); b.className = 'sbtn ink';
     b.title = sp.desc;
-    b.innerHTML = `<span class="key">${sp.key}</span>${sp.name}<br><small>${sp.mana} energy</small><div class="cd"></div>`;
+    b.innerHTML = `<span class="key">${sp.key}</span><img class="ico" src="img/icons/${sp.id}.png" alt="">${sp.name}<br><small>${sp.mana} energy</small><div class="cd"></div>`;
     b.addEventListener('pointerdown', e => { e.stopPropagation(); Sfx.unlock(); Game.castSpell(i); });
     $('spellBtns').appendChild(b);
     return b;
@@ -128,9 +128,9 @@
     UPGRADES.forEach(u => {
       const lvl = d.up[u.id], maxed = lvl >= u.max, cost = upgradeCost(u, lvl);
       const el = document.createElement('div'); el.className = 'item';
-      el.innerHTML = `<div><div class="name">${u.name} <span class="lvl">${lvl}/${u.max}</span></div><div>${u.desc(lvl)}</div></div>`;
+      el.innerHTML = `<img class="upico" src="img/icons/${u.id}.png" alt=""><div class="grow"><div class="name">${u.name} <span class="lvl">${lvl}/${u.max}</span></div><div>${u.desc(lvl)}</div></div>`;
       const b = document.createElement('button');
-      b.textContent = maxed ? 'Max' : `${cost} cores`;
+      b.innerHTML = maxed ? 'Max' : `${cost} <img class="ico" src="img/icons/cores.png" alt="cores">`;
       b.disabled = maxed || d.drops < cost;
       b.addEventListener('click', () => {
         if (d.drops < cost || maxed) return;
