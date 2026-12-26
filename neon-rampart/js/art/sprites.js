@@ -69,7 +69,9 @@ Draw.troop = (g, x, y, ty, phase, atk, flash, t, scale = CHAR_SCALE, moving = tr
   // dust kicked up by wheels and feet while moving
   if (pose === 'move' && !hover && scale === CHAR_SCALE && Math.sin(phase * 2) > 0.6) {
     g.fillStyle = 'rgba(220,210,190,0.5)';
-    circle(g, x - P.ax * k * 0.6, y - 3, 3 + Math.sin(phase * 3) * 1.5); g.fill();
+    const dust = typeof FX !== 'undefined' && FX.ok() && FX.img.dust;
+    if (dust) { g.globalAlpha = 0.7; g.drawImage(dust, x - P.ax * k * 0.6 - 8, y - 10, 16, 10); g.globalAlpha = 1; }
+    else { circle(g, x - P.ax * k * 0.6, y - 3, 3 + Math.sin(phase * 3) * 1.5); g.fill(); }
   }
 };
 
